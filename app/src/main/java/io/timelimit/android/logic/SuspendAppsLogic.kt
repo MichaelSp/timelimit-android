@@ -28,6 +28,9 @@ import io.timelimit.android.integration.platform.ProtectionLevel
 import io.timelimit.android.integration.platform.android.AndroidFeatures
 import io.timelimit.android.integration.platform.android.AndroidIntegrationApps
 import io.timelimit.android.logic.blockingreason.CategoryHandlingCache
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.update
 import java.lang.ref.WeakReference
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -37,6 +40,7 @@ class SuspendAppsLogic(private val appLogic: AppLogic): Observer {
     private var lastDefaultCategory: String? = null
     private var lastAllowedCategoryList = emptySet<String>()
     private var lastCategoryApps = emptyList<CategoryApp>()
+    private var lastSuspendOnce = emptySet<String>()
     private val installedAppsModified = AtomicBoolean(false)
     private val categoryHandlingCache = CategoryHandlingCache()
     private val realTime = RealTime.newInstance()
@@ -48,6 +52,7 @@ class SuspendAppsLogic(private val appLogic: AppLogic): Observer {
     private var lastBlockedFeatures: Set<String>? = null
     private val userAndDeviceRelatedDataLive = appLogic.database.derivedDataDao().getUserAndDeviceRelatedDataLive()
     private var didLoadUserAndDeviceRelatedData = false
+    private val suspendOnce = MutableStateFlow(emptySet<String>())
 
     private val backgroundRunnable = Runnable {
         while (pendingSync.getAndSet(false)) {
@@ -85,6 +90,8 @@ class SuspendAppsLogic(private val appLogic: AppLogic): Observer {
     private fun updateBlockingSync() {
         if (!didLoadUserAndDeviceRelatedData) return
 
+        val suspendOnce = suspendOnce.getAndUpdate { emptySet() }
+
         val hasPermission = appLogic.platformIntegration.getCurrentProtectionLevel() == ProtectionLevel.DeviceOwner
 
         if (!hasPermission) {
@@ -93,6 +100,7 @@ class SuspendAppsLogic(private val appLogic: AppLogic): Observer {
             lastCategoryApps = emptyList()
             lastSuspendedApps = emptyList()
             lastBlockedFeatures = emptySet()
+            lastSuspendOnce = emptySet()
 
             return
         }
@@ -124,6 +132,7 @@ class SuspendAppsLogic(private val appLogic: AppLogic): Observer {
             lastDefaultCategory = null
             lastAllowedCategoryList = emptySet()
             lastCategoryApps = emptyList()
+            lastSuspendOnce = emptySet()
             applySuspendedApps(emptyList())
             applyBlockedFeatures(
                 featureToAllowDefaults.filter { !it.value }.map { it.key }.toSet()
@@ -182,7 +191,8 @@ class SuspendAppsLogic(private val appLogic: AppLogic): Observer {
         if (
                 categoryIdsToAllow != lastAllowedCategoryList || categoryApps != lastCategoryApps ||
                 installedAppsModified.getAndSet(false) || defaultCategory != lastDefaultCategory ||
-                enableBlockingAtSystemLevel != lastEnableBlockingAtSystemLevel
+                enableBlockingAtSystemLevel != lastEnableBlockingAtSystemLevel ||
+                suspendOnce != lastSuspendOnce
         ) {
             val appsToBlock = if (enableBlockingAtSystemLevel) {
                 val installedApps = appLogic.platformIntegration.getLocalAppPackageNames()
@@ -196,6 +206,12 @@ class SuspendAppsLogic(private val appLogic: AppLogic): Observer {
                         if (!AndroidIntegrationApps.appsToNotSuspend.contains(packageName)) {
                             appsToBlock.add(packageName)
                         }
+                    }
+                }
+
+                suspendOnce.forEach { packageName ->
+                    if (!AndroidIntegrationApps.appsToNotSuspend.contains(packageName)) {
+                        appsToBlock.add(packageName)
                     }
                 }
 
@@ -216,6 +232,10 @@ class SuspendAppsLogic(private val appLogic: AppLogic): Observer {
 
             val featuresToBlock = featuresToAllow.filter { !it.value }.map { it.key }.toSet()
 
+            if (suspendOnce.isNotEmpty()) {
+                pendingSync.set(true)
+            }
+
             applySuspendedApps(appsToBlock)
             applyBlockedFeatures(featuresToBlock)
 
@@ -223,6 +243,7 @@ class SuspendAppsLogic(private val appLogic: AppLogic): Observer {
             lastCategoryApps = categoryApps
             lastDefaultCategory = defaultCategory
             lastEnableBlockingAtSystemLevel = enableBlockingAtSystemLevel
+            lastSuspendOnce = suspendOnce
         }
     }
 
@@ -307,5 +328,11 @@ class SuspendAppsLogic(private val appLogic: AppLogic): Observer {
         appLogic.platformIntegration.setBlockedFeatures(featureNames)
 
         lastBlockedFeatures = featureNames
+    }
+
+    fun suspendOnce(packageName: String) {
+        suspendOnce.update { it + setOf(packageName) }
+
+        triggerUpdate()
     }
 }
