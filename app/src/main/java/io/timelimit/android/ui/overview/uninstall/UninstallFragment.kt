@@ -73,7 +73,7 @@ class UninstallFragment : Fragment(), FragmentWithCustomTitle {
                 fragment = this,
                 shouldHighlight = activity.getActivityViewModel().shouldHighlightAuthenticationButton,
                 authenticatedUser = activity.getActivityViewModel().authenticatedUser,
-                doesSupportAuth = liveDataFromNonNullValue(false)
+                doesSupportAuth = liveDataFromNonNullValue(true)
         )
 
         binding.fab.setOnClickListener { activity.showAuthenticationScreen() }
