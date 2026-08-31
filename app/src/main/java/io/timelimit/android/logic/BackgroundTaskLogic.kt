@@ -182,6 +182,8 @@ class BackgroundTaskLogic(val appLogic: AppLogic) {
         val realTime = RealTime.newInstance()
         var skipBackgroundRestrictionChecks = 0
 
+        var openLockscreenCounter: Pair<String, Int>? = null
+
         while (true) {
             val backgroundServiceInterval = when (slowMainLoop) {
                 true -> BACKGROUND_SERVICE_INTERVAL_LONG
@@ -195,6 +197,7 @@ class BackgroundTaskLogic(val appLogic: AppLogic) {
 
             // app must be enabled
             if (!appLogic.enable.waitForNonNullValue()) {
+                openLockscreenCounter = null
                 commitUsedTimeUpdaters()
                 undisturbedCategoryUsageCounter.reset()
                 appLogic.platformIntegration.setAppStatusMessage(null)
@@ -217,6 +220,7 @@ class BackgroundTaskLogic(val appLogic: AppLogic) {
 
             // device must be used by a child
             if (deviceRelatedData == null || userRelatedData == null || userRelatedData.user.type != UserType.Child) {
+                openLockscreenCounter = null
                 commitUsedTimeUpdaters()
                 undisturbedCategoryUsageCounter.reset()
 
@@ -249,6 +253,7 @@ class BackgroundTaskLogic(val appLogic: AppLogic) {
             try {
                 if (skipBackgroundRestrictionChecks <= 0) {
                     if (BackgroundService.isBackgroundActivityRestricted(appLogic.context)) {
+                        openLockscreenCounter = null
                         commitUsedTimeUpdaters()
                         undisturbedCategoryUsageCounter.reset()
 
@@ -859,12 +864,24 @@ class BackgroundTaskLogic(val appLogic: AppLogic) {
 
                 // handle blocking
                 if (blockedForegroundApp != null) {
+                    val oldCounter =
+                        if (openLockscreenCounter != null && openLockscreenCounter.first == blockedForegroundApp.packageName) openLockscreenCounter.second
+                        else 0
+
+                    if (oldCounter == 5) {
+                        appLogic.suspendAppsLogic.suspendOnce(blockedForegroundApp.packageName)
+                    }
+
                     openLockscreen(
                             blockedAppPackageName = blockedForegroundApp.packageName,
                             blockedAppActivityName = blockedForegroundApp.activityName,
                             enableSoftBlocking = deviceRelatedData.experimentalFlags and ExperimentalFlags.ENABLE_SOFT_BLOCKING == ExperimentalFlags.ENABLE_SOFT_BLOCKING
                     )
+
+                    openLockscreenCounter = Pair(blockedForegroundApp.packageName, oldCounter + 1)
                 } else {
+                    openLockscreenCounter = null
+
                     appLogic.platformIntegration.setShowBlockingOverlay(false)
                 }
 
