@@ -29,11 +29,13 @@ import io.timelimit.android.integration.platform.android.AndroidFeatures
 import io.timelimit.android.integration.platform.android.AndroidIntegrationApps
 import io.timelimit.android.logic.blockingreason.CategoryHandlingCache
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.runBlocking
 import java.lang.ref.WeakReference
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 class SuspendAppsLogic(private val appLogic: AppLogic): Observer {
@@ -45,8 +47,7 @@ class SuspendAppsLogic(private val appLogic: AppLogic): Observer {
     private val categoryHandlingCache = CategoryHandlingCache()
     private val realTime = RealTime.newInstance()
     private var batteryStatus = appLogic.platformIntegration.getBatteryStatus()
-    private val pendingSync = AtomicBoolean(true)
-    private val executor = Executors.newSingleThreadExecutor()
+    private val pendingSync = MutableStateFlow(true)
     private var lastEnableBlockingAtSystemLevel = false
     private var lastSuspendedApps: List<String>? = null
     private var lastBlockedFeatures: Set<String>? = null
@@ -55,11 +56,23 @@ class SuspendAppsLogic(private val appLogic: AppLogic): Observer {
     private val suspendOnce = MutableStateFlow(emptySet<String>())
 
     private val backgroundRunnable = Runnable {
-        while (pendingSync.getAndSet(false)) {
+        while (true) {
+            // wait until true
+            runBlocking { pendingSync.dropWhile { !it }.first() }
+
+            // set false
+            pendingSync.value = false
+
+            // execute sync
             updateBlockingSync()
 
+            // enforce minimum delay
             Thread.sleep(500)
         }
+    }
+
+    init {
+        Thread(backgroundRunnable).start()
     }
 
     private val triggerRunnable = Runnable {
@@ -67,7 +80,7 @@ class SuspendAppsLogic(private val appLogic: AppLogic): Observer {
     }
 
     private fun triggerUpdate() {
-        pendingSync.set(true); executor.submit(backgroundRunnable)
+        pendingSync.value = true
     }
 
     private fun scheduleUpdate(delay: Long) {
@@ -233,7 +246,7 @@ class SuspendAppsLogic(private val appLogic: AppLogic): Observer {
             val featuresToBlock = featuresToAllow.filter { !it.value }.map { it.key }.toSet()
 
             if (suspendOnce.isNotEmpty()) {
-                pendingSync.set(true)
+                triggerUpdate()
             }
 
             applySuspendedApps(appsToBlock)
