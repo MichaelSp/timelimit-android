@@ -126,11 +126,31 @@ object MailAuthentication {
     }
 
     sealed class ErrorDialog: Serializable {
-        object RateLimit: ErrorDialog()
-        object BlockedMailServer: ErrorDialog()
-        object MailAddressNotAllowed: ErrorDialog()
-        object BlockedForIntegrityReasons: ErrorDialog()
-        object TemporarilyBlockedMailServer: ErrorDialog()
+        object RateLimit: ErrorDialog() {
+            @Suppress("UNUSED_VARIABLE")
+            private fun readResolve(): Any = RateLimit
+        }
+
+        object BlockedMailServer: ErrorDialog() {
+            @Suppress("UNUSED_VARIABLE")
+            private fun readResolve(): Any = BlockedMailServer
+        }
+
+        object MailAddressNotAllowed: ErrorDialog() {
+            @Suppress("UNUSED_VARIABLE")
+            private fun readResolve(): Any = MailAddressNotAllowed
+        }
+
+        object BlockedForIntegrityReasons: ErrorDialog() {
+            @Suppress("UNUSED_VARIABLE")
+            private fun readResolve(): Any = BlockedForIntegrityReasons
+        }
+
+        object TemporarilyBlockedMailServer: ErrorDialog() {
+            @Suppress("UNUSED_VARIABLE")
+            private fun readResolve(): Any = TemporarilyBlockedMailServer
+        }
+
         data class ExceptionDetails(val message: String): ErrorDialog()
     }
 
