@@ -41,17 +41,9 @@ sealed class AppBaseHandling {
         override fun getCategories(purpose: GetCategoriesPurpose): Iterable<String> = emptyList()
     }
 
-    sealed class Allowlist: AppBaseHandling() {
+    class Allowlist(override val level: BlockingLevel): AppBaseHandling() {
         override val needsNetworkId = false
         override fun getCategories(purpose: GetCategoriesPurpose): Iterable<String> = emptyList()
-
-        object App: Allowlist() {
-            override val level = BlockingLevel.App
-        }
-
-        object Activity: Allowlist() {
-            override val level = BlockingLevel.Activity
-        }
     }
 
     object TemporarilyAllowed: AppBaseHandling() {
@@ -117,12 +109,12 @@ sealed class AppBaseHandling {
                     (foregroundAppPackageName == BuildConfig.APPLICATION_ID) ||
                     (isSystemImageApp && AndroidIntegrationApps.ignoredApps[foregroundAppPackageName] == AndroidIntegrationApps.IgnoredAppHandling.Ignore)
                 ) {
-                    return Allowlist.App
+                    return Allowlist(BlockingLevel.App)
                 } else if (
                     foregroundAppActivityName != null &&
                     isSystemImageApp && AndroidIntegrationApps.shouldIgnoreActivity(foregroundAppPackageName, foregroundAppActivityName)
                 ) {
-                    return Allowlist.Activity
+                    return Allowlist(BlockingLevel.Activity)
                 } else if (deviceRelatedData.temporarilyAllowedApps.contains(foregroundAppPackageName)) {
                     return TemporarilyAllowed
                 } else {
