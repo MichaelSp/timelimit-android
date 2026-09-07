@@ -112,57 +112,58 @@ sealed class AppBaseHandling {
                 return PauseLogic
             } else if (foregroundAppPackageName == null) {
                 return Idle
-            } else if (
+            } else {
+                if (
                     (foregroundAppPackageName == BuildConfig.APPLICATION_ID) ||
                     (isSystemImageApp && AndroidIntegrationApps.ignoredApps[foregroundAppPackageName] == AndroidIntegrationApps.IgnoredAppHandling.Ignore)
-            ) {
-                return Whitelist.App
-            } else if (
-                foregroundAppActivityName != null &&
-                isSystemImageApp && AndroidIntegrationApps.shouldIgnoreActivity(foregroundAppPackageName, foregroundAppActivityName)
-            ) {
-                return Whitelist.Activity
-            } else if (deviceRelatedData.temporarilyAllowedApps.contains(foregroundAppPackageName)) {
-                return TemporarilyAllowed
-            } else {
-                val appCategory = run {
-                    val tryActivityLevelBlocking = deviceRelatedData.deviceEntry.enableActivityLevelBlocking && foregroundAppActivityName != null
-                    val appLevelCategory = userRelatedData.findCategoryAppTryDeviceSpecificFirst(
-                        packageName = foregroundAppPackageName,
-                        activityName = null,
-                        deviceId = deviceRelatedData.deviceEntry.id
-                    ) ?: run {
-                        if (isSystemImageApp) userRelatedData.findCategoryAppTryDeviceSpecificFirst(
-                            packageName = DummyApps.NOT_ASSIGNED_SYSTEM_IMAGE_APP,
+                ) {
+                    return Whitelist.App
+                } else if (
+                    foregroundAppActivityName != null &&
+                    isSystemImageApp && AndroidIntegrationApps.shouldIgnoreActivity(foregroundAppPackageName, foregroundAppActivityName)
+                ) {
+                    return Whitelist.Activity
+                } else if (deviceRelatedData.temporarilyAllowedApps.contains(foregroundAppPackageName)) {
+                    return TemporarilyAllowed
+                } else {
+                    val appCategory = run {
+                        val tryActivityLevelBlocking = deviceRelatedData.deviceEntry.enableActivityLevelBlocking && foregroundAppActivityName != null
+                        val appLevelCategory = userRelatedData.findCategoryAppTryDeviceSpecificFirst(
+                            packageName = foregroundAppPackageName,
                             activityName = null,
                             deviceId = deviceRelatedData.deviceEntry.id
-                        ) else null
+                        ) ?: run {
+                            if (isSystemImageApp) userRelatedData.findCategoryAppTryDeviceSpecificFirst(
+                                packageName = DummyApps.NOT_ASSIGNED_SYSTEM_IMAGE_APP,
+                                activityName = null,
+                                deviceId = deviceRelatedData.deviceEntry.id
+                            ) else null
+                        }
+
+                        if (tryActivityLevelBlocking) {
+                            val activityLevelCategory = userRelatedData.findCategoryAppTryDeviceSpecificFirst(
+                                packageName = foregroundAppPackageName,
+                                activityName = foregroundAppActivityName,
+                                deviceId = deviceRelatedData.deviceEntry.id
+                            )
+
+                            val appLevelCategoryMoreImportant = appLevelCategory != null && activityLevelCategory != null &&
+                                    appLevelCategory.appSpecifier.deviceId != null &&
+                                    activityLevelCategory.appSpecifier.deviceId == null
+
+                            if (activityLevelCategory == null || appLevelCategoryMoreImportant) appLevelCategory else activityLevelCategory
+                        } else appLevelCategory
                     }
 
-                    if (tryActivityLevelBlocking) {
-                        val activityLevelCategory = userRelatedData.findCategoryAppTryDeviceSpecificFirst(
-                            packageName = foregroundAppPackageName,
-                            activityName = foregroundAppActivityName,
-                            deviceId = deviceRelatedData.deviceEntry.id
-                        )
-
-                        val appLevelCategoryMoreImportant = appLevelCategory != null && activityLevelCategory != null &&
-                                appLevelCategory.appSpecifier.deviceId != null &&
-                                activityLevelCategory.appSpecifier.deviceId == null
-
-                        if (activityLevelCategory == null || appLevelCategoryMoreImportant) appLevelCategory else activityLevelCategory
-                    } else appLevelCategory
-                }
-
-                val startCategory = userRelatedData.categoryById[appCategory?.categoryId]
+                    val startCategory = userRelatedData.categoryById[appCategory?.categoryId]
                         ?: userRelatedData.categoryById[userRelatedData.user.categoryForNotAssignedApps]
 
-                if (startCategory == null) {
-                    return BlockDueToNoCategory
-                } else {
-                    val categoryIds = userRelatedData.getCategoryWithParentCategories(startCategoryId = startCategory.category.id)
+                    if (startCategory == null) {
+                        return BlockDueToNoCategory
+                    } else {
+                        val categoryIds = userRelatedData.getCategoryWithParentCategories(startCategoryId = startCategory.category.id)
 
-                    return UseCategories(
+                        return UseCategories(
                             categoryIds = categoryIds,
                             shouldCount = !pauseCounting,
                             level = when (appCategory == null || appCategory.appSpecifier.activityName != null) {
@@ -172,7 +173,8 @@ sealed class AppBaseHandling {
                             needsNetworkId = categoryIds.find { categoryId ->
                                 userRelatedData.categoryById[categoryId]!!.networks.isNotEmpty()
                             } != null
-                    )
+                        )
+                    }
                 }
             }
         }
