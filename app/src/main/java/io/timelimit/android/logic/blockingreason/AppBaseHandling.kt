@@ -18,6 +18,7 @@ package io.timelimit.android.logic.blockingreason
 
 import io.timelimit.android.BuildConfig
 import io.timelimit.android.data.extensions.getCategoryWithParentCategories
+import io.timelimit.android.data.model.derived.CategoryRelatedData
 import io.timelimit.android.data.model.derived.DeviceRelatedData
 import io.timelimit.android.data.model.derived.UserRelatedData
 import io.timelimit.android.integration.platform.android.AndroidIntegrationApps
@@ -120,9 +121,10 @@ sealed class AppBaseHandling {
                 else if (deviceRelatedData.temporarilyAllowedApps.contains(foregroundAppPackageName)) {
                     return TemporarilyAllowed
                 } else {
-                    val appCategory = run {
+                    val startCategoryIdAndLevel = run {
                         val tryActivityLevelBlocking = deviceRelatedData.deviceEntry.enableActivityLevelBlocking && foregroundAppActivityName != null
-                        val appLevelCategory = userRelatedData.findCategoryAppTryDeviceSpecificFirst(
+
+                        val appLevelCategoryItem = userRelatedData.findCategoryAppTryDeviceSpecificFirst(
                             packageName = foregroundAppPackageName,
                             activityName = null,
                             deviceId = deviceRelatedData.deviceEntry.id
@@ -134,36 +136,48 @@ sealed class AppBaseHandling {
                             ) else null
                         }
 
+                        // use a function to only calculate when needed (Kotlin does not have lazy evaluation)
+                        fun appLevelCategoryIdWithLevel(): Pair<String, BlockingLevel>? = appLevelCategoryItem?.let {
+                            Pair(it.categoryId, BlockingLevel.App)
+                        }
+
                         if (tryActivityLevelBlocking) {
-                            val activityLevelCategory = userRelatedData.findCategoryAppTryDeviceSpecificFirst(
+                            val activityLevelCategoryItem = userRelatedData.findCategoryAppTryDeviceSpecificFirst(
                                 packageName = foregroundAppPackageName,
                                 activityName = foregroundAppActivityName,
                                 deviceId = deviceRelatedData.deviceEntry.id
                             )
 
-                            val appLevelCategoryMoreImportant = appLevelCategory != null && activityLevelCategory != null &&
-                                    appLevelCategory.appSpecifier.deviceId != null &&
-                                    activityLevelCategory.appSpecifier.deviceId == null
+                            val appLevelCategoryMoreImportant = appLevelCategoryItem != null && activityLevelCategoryItem != null &&
+                                    appLevelCategoryItem.appSpecifier.deviceId != null &&
+                                    activityLevelCategoryItem.appSpecifier.deviceId == null
 
-                            if (activityLevelCategory == null || appLevelCategoryMoreImportant) appLevelCategory else activityLevelCategory
-                        } else appLevelCategory
+                            if (activityLevelCategoryItem == null || appLevelCategoryMoreImportant)
+                                appLevelCategoryIdWithLevel()
+                            else
+                                Pair(activityLevelCategoryItem.categoryId, BlockingLevel.Activity)
+                        } else appLevelCategoryIdWithLevel()
                     }
 
-                    val startCategory = userRelatedData.categoryById[appCategory?.categoryId]
-                        ?: userRelatedData.categoryById[userRelatedData.user.categoryForNotAssignedApps]
+                    val startCategoryAndLevel: Pair<CategoryRelatedData, BlockingLevel>? = startCategoryIdAndLevel?.let { (categoryId, level) ->
+                        userRelatedData.categoryById[categoryId]?.let { category ->
+                            Pair(category, level)
+                        }
+                    } ?: userRelatedData.categoryById[userRelatedData.user.categoryForNotAssignedApps]?.let { category ->
+                        Pair(category, BlockingLevel.App)
+                    }
 
-                    if (startCategory == null) {
+                    if (startCategoryAndLevel == null) {
                         return BlockDueToNoCategory
                     } else {
+                        val (startCategory, level) = startCategoryAndLevel
+
                         val categoryIds = userRelatedData.getCategoryWithParentCategories(startCategoryId = startCategory.category.id)
 
                         return UseCategories(
                             categoryIds = categoryIds,
                             shouldCount = !pauseCounting,
-                            level = when (appCategory == null || appCategory.appSpecifier.activityName != null) {
-                                true -> BlockingLevel.Activity
-                                false -> BlockingLevel.App
-                            },
+                            level = level,
                             needsNetworkId = categoryIds.find { categoryId ->
                                 userRelatedData.categoryById[categoryId]!!.networks.isNotEmpty()
                             } != null
