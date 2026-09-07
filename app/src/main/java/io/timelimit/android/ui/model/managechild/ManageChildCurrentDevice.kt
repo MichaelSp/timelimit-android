@@ -239,7 +239,7 @@ object ManageChildCurrentDevice {
                                     val updatedUser = logic.database.user().getUserByIdFlow(userRelatedData.user.id).first()
 
                                     if (updatedUser == null || updatedUser.currentDevice != deviceRelatedData.deviceEntry.id) {
-                                        throw IllegalStateException()
+                                        throw IllegalStateException("missing adjusted current device in the sync result")
                                     }
 
                                     // disable borrowing
@@ -271,7 +271,7 @@ object ManageChildCurrentDevice {
                                 UpdatePrimaryDeviceResponseType.AssignedToOtherDevice -> {
                                     transitionLive.value = Content.ActiveUser.Transition.ConvertToPrimary.SendingSignOutRequest
 
-                                    val currentDevice = currentDeviceLive.first() ?: throw IllegalStateException()
+                                    val currentDevice = currentDeviceLive.first() ?: throw IllegalStateException("missing current device in the current status")
 
                                     server.api.requestSignOutAtPrimaryDevice(server.deviceAuthToken)
 
@@ -286,7 +286,7 @@ object ManageChildCurrentDevice {
 
                                     break
                                 }
-                                UpdatePrimaryDeviceResponseType.UnknownError -> throw IllegalStateException()
+                                UpdatePrimaryDeviceResponseType.UnknownError -> throw IllegalStateException("server reported unknown error")
                             }
                         }
                     } finally {
@@ -315,7 +315,7 @@ object ManageChildCurrentDevice {
 
                             val sequenceNumber =
                                 if (pingAction is ActionExecutionInfo.Enqueued) pingAction.sequenceNumber
-                                else throw IllegalStateException()
+                                else throw IllegalStateException("ping not enqueued")
 
                             transitionLive.value = Content.ActiveUser.Transition.ConvertToSecondary.SendingPing
 
@@ -368,7 +368,7 @@ object ManageChildCurrentDevice {
                                             throw DoneException()
                                         } else {
                                             // failure
-                                            throw IllegalStateException()
+                                            throw IllegalStateException("ping expired")
                                         }
                                     }
                             } catch (_ : DoneException) {
@@ -420,7 +420,7 @@ object ManageChildCurrentDevice {
                             }
 
                             if (response.status != UpdatePrimaryDeviceResponseType.Success) {
-                                throw IllegalStateException()
+                                throw IllegalStateException("revoking the primary device failed")
                             }
 
                             // adjust in database
