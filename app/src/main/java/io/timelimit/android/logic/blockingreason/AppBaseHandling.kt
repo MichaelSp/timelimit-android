@@ -100,11 +100,11 @@ sealed class AppBaseHandling {
                 userRelatedData: UserRelatedData,
                 deviceRelatedData: DeviceRelatedData,
                 isSystemImageApp: Boolean
-        ): AppBaseHandling {
+        ): AppBaseHandling =
             if (pauseForegroundAppBackgroundLoop) {
-                return PauseLogic
+                PauseLogic
             } else if (foregroundAppPackageName == null) {
-                return Idle
+                Idle
             } else {
                 val allowListLevel = if (foregroundAppPackageName == BuildConfig.APPLICATION_ID) BlockingLevel.App
                 else if (isSystemImageApp) {
@@ -117,10 +117,9 @@ sealed class AppBaseHandling {
                     else null
                 } else null
 
-                if (allowListLevel != null) return Allowlist(allowListLevel)
-                else if (deviceRelatedData.temporarilyAllowedApps.contains(foregroundAppPackageName)) {
-                    return TemporarilyAllowed
-                } else {
+                if (allowListLevel != null) Allowlist(allowListLevel)
+                else if (deviceRelatedData.temporarilyAllowedApps.contains(foregroundAppPackageName)) TemporarilyAllowed
+                else {
                     val startCategoryIdAndLevel = run {
                         val tryActivityLevelBlocking = deviceRelatedData.deviceEntry.enableActivityLevelBlocking && foregroundAppActivityName != null
 
@@ -168,13 +167,13 @@ sealed class AppBaseHandling {
                     }
 
                     if (startCategoryAndLevel == null) {
-                        return BlockDueToNoCategory
+                        BlockDueToNoCategory
                     } else {
                         val (startCategory, level) = startCategoryAndLevel
 
                         val categoryIds = userRelatedData.getCategoryWithParentCategories(startCategoryId = startCategory.category.id)
 
-                        return UseCategories(
+                        UseCategories(
                             categoryIds = categoryIds,
                             shouldCount = !pauseCounting,
                             level = level,
@@ -185,7 +184,6 @@ sealed class AppBaseHandling {
                     }
                 }
             }
-        }
 
         fun getCategories(items: List<AppBaseHandling>, purpose: GetCategoriesPurpose): Set<String> {
             val result = mutableSetOf<String>()
