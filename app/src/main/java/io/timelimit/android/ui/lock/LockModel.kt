@@ -19,10 +19,8 @@ package io.timelimit.android.ui.lock
 import android.app.Application
 import android.database.sqlite.SQLiteConstraintException
 import android.graphics.drawable.Drawable
-import android.util.Log
 import androidx.compose.material.SnackbarHostState
 import androidx.lifecycle.*
-import io.timelimit.android.BuildConfig
 import io.timelimit.android.async.Threads
 import io.timelimit.android.data.model.TemporarilyAllowedApp
 import io.timelimit.android.data.model.UserType
@@ -35,6 +33,7 @@ import io.timelimit.android.logic.*
 import io.timelimit.android.logic.blockingreason.AppBaseHandling
 import io.timelimit.android.logic.blockingreason.CategoryHandlingCache
 import io.timelimit.android.logic.blockingreason.CategoryItselfHandling
+import io.timelimit.android.ui.diagnose.exception.ExceptionUtil
 import io.timelimit.android.ui.model.ApiModel
 import io.timelimit.android.ui.model.managechild.ManageChildCurrentDevice
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,7 +77,9 @@ class LockModel(application: Application): AndroidViewModel(application) {
     val enableAlternativeDurationSelection = logic.database.config().getEnableAlternativeDurationSelectionAsync()
 
     val snackbarHostState = SnackbarHostState()
-    val manageCurrentDeviceLaunchFunction = ManageChildCurrentDevice.buildLaunchFunction(viewModelScope, application, snackbarHostState)
+    val manageCurrentDeviceLaunchFunction = ManageChildCurrentDevice.buildLaunchFunction(viewModelScope, application, snackbarHostState) {
+        errorDialog.value = ExceptionUtil.formatInterpreted(application, it)
+    }
     val manageCurrentDeviceTransitionLive = MutableStateFlow(null as ManageChildCurrentDevice.Content.ActiveUser.Transition?)
     val manageCurrentDeviceTransitionMutex = Mutex()
     val manageCurrentDeviceState = MutableStateFlow(ManageChildCurrentDevice.State())
@@ -134,6 +135,8 @@ class LockModel(application: Application): AndroidViewModel(application) {
             manageCurrentDeviceContent.first().actions.recallRememberedChoice()
         }
     }
+
+    val errorDialog = MutableStateFlow<String?>(null)
 
     val content: LiveData<LockscreenContent> = object: MediatorLiveData<LockscreenContent>() {
         private val updateRunnable = Runnable { update() }

@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.timelimit.android.R
+import io.timelimit.android.ui.diagnose.exception.DiagnoseExceptionDialog
 import io.timelimit.android.ui.model.Screen
 import io.timelimit.android.ui.model.managechild.ManageChildCurrentDevice
 import io.timelimit.android.ui.view.IntroCard
@@ -56,6 +57,8 @@ fun CurrentDeviceScreen(
         }
 
         CurrentDeviceContent(screen.content, CurrentDeviceContentMode.Configuration)
+
+        if (screen.error != null) DiagnoseExceptionDialog(screen.error)
     }
 }
 

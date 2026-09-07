@@ -169,7 +169,8 @@ sealed class State (val previous: State?): Serializable {
         }
         data class AdvancedCurrentDevice(
             val previousAdvanced: Advanced,
-            val nested: ManageChildCurrentDevice.State = ManageChildCurrentDevice.State()
+            val nested: ManageChildCurrentDevice.State = ManageChildCurrentDevice.State(),
+            val exceptionDialog: String? = null
         ): Sub(previousAdvanced, previousAdvanced.previousMain, Fragment::class.java, R.id.fragment_manage_child_advanced_current_device)
         class Contacts(val previousChild: Main): Sub(previousChild, previousChild, ContactsFragment::class.java, R.id.fragment_manage_child_contacts)
         data class UsageHistory(

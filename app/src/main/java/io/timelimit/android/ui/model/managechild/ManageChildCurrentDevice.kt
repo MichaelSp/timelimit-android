@@ -18,6 +18,7 @@ package io.timelimit.android.ui.model.managechild
 
 import android.content.Context
 import androidx.compose.material.SnackbarHostState
+import androidx.compose.material.SnackbarResult
 import androidx.lifecycle.asFlow
 import io.timelimit.android.R
 import io.timelimit.android.async.Threads
@@ -37,6 +38,8 @@ import io.timelimit.android.sync.actions.apply.ApplyActionUtil
 import io.timelimit.android.sync.network.UpdatePrimaryDeviceRequest
 import io.timelimit.android.sync.network.UpdatePrimaryDeviceRequestType
 import io.timelimit.android.sync.network.UpdatePrimaryDeviceResponseType
+import io.timelimit.android.ui.diagnose.exception.ErrorDialog
+import io.timelimit.android.ui.diagnose.exception.ExceptionUtil
 import io.timelimit.android.ui.model.ActivityCommand
 import io.timelimit.android.ui.model.AuthenticationModelApi
 import io.timelimit.android.ui.model.BackStackItem
@@ -76,7 +79,13 @@ object ManageChildCurrentDevice {
         val transitionLiveMutex = Mutex()
         val transitionLive = MutableStateFlow(null as Content.ActiveUser.Transition?)
 
-        val launch = buildLaunchFunction(scope, logic.context, snackbarHostState)
+        val launch = buildLaunchFunction(scope, logic.context, snackbarHostState) { ex ->
+            updateState {
+                it.copy(
+                    exceptionDialog = ExceptionUtil.formatInterpreted(logic.context, ex)
+                )
+            }
+        }
 
         val devicesLive = logic.database.device().getAllDevicesFlow()
 
@@ -106,14 +115,19 @@ object ManageChildCurrentDevice {
                 rememberedChoice
             )
 
-            Screen.ManageChildCurrentDeviceScreen(state, content, intro, backStack, snackbarHostState)
+            val error = state.exceptionDialog?.let { error ->
+                ErrorDialog(error) { updateState { it.copy(exceptionDialog = null) } }
+            }
+
+            Screen.ManageChildCurrentDeviceScreen(state, content, intro, error, backStack, snackbarHostState)
         })
     }
 
     fun buildLaunchFunction(
         scope: CoroutineScope,
         context: Context,
-        snackbarHostState: SnackbarHostState
+        snackbarHostState: SnackbarHostState,
+        showExceptionDialog: (Exception) -> Unit
     ): (suspend () -> Unit) -> Unit {
         var lastJob: Job? = null
 
@@ -121,12 +135,23 @@ object ManageChildCurrentDevice {
             lastJob?.cancel()
 
             lastJob = scope.launch {
-                try {
+                val (message, ex) = try {
                     action()
+
+                    return@launch
                 } catch (ex: ErrorToastException) {
-                    snackbarHostState.showSnackbar(context.getString(ex.messageId))
-                } catch (_: Exception) {
-                    snackbarHostState.showSnackbar(context.getString(R.string.error_general))
+                    context.getString(ex.messageId) to ex
+                } catch (ex: Exception) {
+                    context.getString(R.string.error_general) to ex
+                }
+
+                val result = snackbarHostState.showSnackbar(
+                    message,
+                    context.getString(R.string.generic_show_details)
+                )
+
+                if (result == SnackbarResult.ActionPerformed) {
+                    showExceptionDialog(ex)
                 }
             }
         }

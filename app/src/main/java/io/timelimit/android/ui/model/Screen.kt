@@ -107,6 +107,7 @@ sealed class Screen(
         state: State,
         val content: ManageChildCurrentDevice.Content,
         val intro: IntroHandling.Screen,
+        val error: ErrorDialog?,
         override val backStack: List<BackStackItem>,
         override val snackbarHostState: SnackbarHostState
     ): Screen(

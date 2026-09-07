@@ -73,6 +73,7 @@ import io.timelimit.android.ui.MainActivity
 import io.timelimit.android.ui.ScreenScaffold
 import io.timelimit.android.ui.Theme
 import io.timelimit.android.ui.consent.SyncAppListConsentDialogFragment
+import io.timelimit.android.ui.diagnose.exception.DiagnoseExceptionDialog
 import io.timelimit.android.ui.login.AuthTokenLoginProcessor
 import io.timelimit.android.ui.login.NewLoginFragment
 import io.timelimit.android.ui.main.ActivityViewModel
@@ -341,6 +342,10 @@ class LockActivity : AppCompatActivity(), ActivityViewModelHolder, U2fManager.De
                     if (pager.currentPage == 1 && !isAuthenticated) ({ showAuthenticationScreen() })
                     else null
                 )
+
+                val error by model.errorDialog.collectAsState()
+
+                error?.let { DiagnoseExceptionDialog(it) { model.errorDialog.value = null } }
             }
         }
 
