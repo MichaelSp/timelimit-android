@@ -194,7 +194,13 @@ data class DiagnoseExperimentalFlagItem(
                 enableFlags = ExperimentalFlags.STRICT_OVERLAY_CHECKING,
                 disableFlags = ExperimentalFlags.STRICT_OVERLAY_CHECKING,
                 enable = { true }
-            )
+            ),
+            DiagnoseExperimentalFlagItem(
+                label = R.string.diagnose_exf_pac,
+                enableFlags = ExperimentalFlags.PERMIT_ALLOWLIST_COUNTING,
+                disableFlags = ExperimentalFlags.PERMIT_ALLOWLIST_COUNTING,
+                enable = { true }
+            ),
         )
     }
 }

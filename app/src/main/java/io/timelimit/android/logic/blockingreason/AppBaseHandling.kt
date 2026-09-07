@@ -18,6 +18,7 @@ package io.timelimit.android.logic.blockingreason
 
 import io.timelimit.android.BuildConfig
 import io.timelimit.android.data.extensions.getCategoryWithParentCategories
+import io.timelimit.android.data.model.ExperimentalFlags
 import io.timelimit.android.data.model.derived.CategoryRelatedData
 import io.timelimit.android.data.model.derived.DeviceRelatedData
 import io.timelimit.android.data.model.derived.UserRelatedData
@@ -74,6 +75,7 @@ sealed class AppBaseHandling {
     data class UseCategories(
         val categoryIds: Set<String>,
         val shouldCount: Boolean,
+        val shouldBlock: Boolean,
         override val level: BlockingLevel,
         override val needsNetworkId: Boolean
     ): AppBaseHandling() {
@@ -87,7 +89,7 @@ sealed class AppBaseHandling {
             GetCategoriesPurpose.ShowingInStatusNotification -> categoryIds
             GetCategoriesPurpose.DelayedSessionDurationCounting -> categoryIds
             GetCategoriesPurpose.UsageCounting -> if (shouldCount) categoryIds else emptyList()
-            GetCategoriesPurpose.Blocking -> categoryIds
+            GetCategoriesPurpose.Blocking -> if (shouldBlock) categoryIds else emptyList()
         }
     }
 
@@ -106,6 +108,11 @@ sealed class AppBaseHandling {
             } else if (foregroundAppPackageName == null) {
                 Idle
             } else {
+                fun permitAllowListTimeCounting() =
+                    deviceRelatedData.isExperimentalFlagSetSync(
+                        ExperimentalFlags.PERMIT_ALLOWLIST_COUNTING
+                    )
+
                 val allowListLevel = if (foregroundAppPackageName == BuildConfig.APPLICATION_ID) BlockingLevel.App
                 else if (isSystemImageApp) {
                     if (
@@ -117,7 +124,7 @@ sealed class AppBaseHandling {
                     else null
                 } else null
 
-                if (allowListLevel != null) Allowlist(allowListLevel)
+                if (allowListLevel != null && !permitAllowListTimeCounting()) Allowlist(allowListLevel)
                 else if (deviceRelatedData.temporarilyAllowedApps.contains(foregroundAppPackageName)) TemporarilyAllowed
                 else {
                     val startCategoryIdAndLevel = run {
@@ -167,7 +174,8 @@ sealed class AppBaseHandling {
                     }
 
                     if (startCategoryAndLevel == null) {
-                        BlockDueToNoCategory
+                        if (allowListLevel == null) BlockDueToNoCategory
+                        else Allowlist(allowListLevel)
                     } else {
                         val (startCategory, level) = startCategoryAndLevel
 
@@ -176,6 +184,7 @@ sealed class AppBaseHandling {
                         UseCategories(
                             categoryIds = categoryIds,
                             shouldCount = !pauseCounting,
+                            shouldBlock = allowListLevel == null,
                             level = level,
                             needsNetworkId = categoryIds.find { categoryId ->
                                 userRelatedData.categoryById[categoryId]!!.networks.isNotEmpty()

@@ -297,6 +297,7 @@ object ExperimentalFlags {
     // private const val OBSOLETE_DISABLE_FG_APP_DETECTION_FALLBACK = 131072L
     const val STRICT_OVERLAY_CHECKING = 0x40000L
     // const val DISABLE_LEGACY_APP_SENDING = 0x80000L
+    const val PERMIT_ALLOWLIST_COUNTING = 1L shl 16
 }
 
 object ConsentFlags {

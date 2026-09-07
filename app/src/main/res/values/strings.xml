@@ -617,6 +617,7 @@
     <string name="diagnose_exf_esb">Do not use a overlay or the home button for blocking</string>
     <string name="diagnose_exf_srn">Show sync related toasts</string>
     <string name="diagnose_exf_soc">Enable strict overlay permission check</string>
+    <string name="diagnose_exf_pac">Permit Time Counting for Apps from the internal allow list</string>
 
     <string name="diagnose_bg_task_loop_ex">Background task loop exception</string>
 
