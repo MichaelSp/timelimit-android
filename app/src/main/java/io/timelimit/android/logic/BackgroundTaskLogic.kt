@@ -723,7 +723,7 @@ class BackgroundTaskLogic(val appLogic: AppLogic) {
                             text = appLogic.context.getString(R.string.background_logic_paused_text),
                             showSwitchToDefaultUserOption = deviceRelatedData.canSwitchToDefaultUser
                     )
-                    is AppBaseHandling.Whitelist -> buildStatusMessageWithCurrentAppTitle(
+                    is AppBaseHandling.Allowlist -> buildStatusMessageWithCurrentAppTitle(
                             text = appLogic.context.getString(R.string.background_logic_whitelisted),
                             titleSuffix = suffix,
                             appPackageName = appPackageName,
