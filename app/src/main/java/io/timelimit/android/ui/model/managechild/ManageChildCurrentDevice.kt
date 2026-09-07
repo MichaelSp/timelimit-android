@@ -249,8 +249,8 @@ object ManageChildCurrentDevice {
                                         deviceAuthToken = server.deviceAuthToken
                                     )
                                 )
-                            } catch (_: IOException) {
-                                throw ErrorToastException(R.string.error_network)
+                            } catch (ex: IOException) {
+                                throw ErrorToastException(R.string.error_network, ex)
                             }
 
                             when (response.status) {
@@ -328,9 +328,9 @@ object ManageChildCurrentDevice {
                         val currentDevice = currentDeviceLive.first()
 
                         if (currentDevice == null) {
-                            throw ErrorToastException(R.string.current_device_error_missing_primary)
+                            throw ErrorToastException(R.string.current_device_error_missing_primary, null)
                         } else if (currentDevice.id == deviceRelatedData.deviceEntry.id) {
-                            throw ErrorToastException(R.string.current_device_error_is_primary)
+                            throw ErrorToastException(R.string.current_device_error_is_primary, null)
                         } else {
                             val deRelaxAuthentication = if (userRelatedData.user.relaxPrimaryDevice) {
                                 authentication.doParentAuthentication()?.authentication ?: return@tryWithLock
@@ -440,8 +440,8 @@ object ManageChildCurrentDevice {
                                         deviceAuthToken = server.deviceAuthToken
                                     )
                                 )
-                            } catch (_: IOException) {
-                                throw ErrorToastException(R.string.error_network)
+                            } catch (ex: IOException) {
+                                throw ErrorToastException(R.string.error_network, ex)
                             }
 
                             if (response.status != UpdatePrimaryDeviceResponseType.Success) {
@@ -649,6 +649,6 @@ object ManageChildCurrentDevice {
         else -> null
     }
 
-    internal class ErrorToastException(val messageId: Int): Exception()
+    internal class ErrorToastException(val messageId: Int, cause: Throwable?): Exception(cause)
     internal class DoneException: Exception()
 }
