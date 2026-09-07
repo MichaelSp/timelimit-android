@@ -15,10 +15,16 @@
  */
 package io.timelimit.android.ui.diagnose.exception
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.AlertDialog
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.timelimit.android.R
@@ -38,7 +44,27 @@ fun DiagnoseExceptionDialog(message: String, close: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = close,
-        text = { Text(message) },
+        text = {
+            Layout(
+                content = {
+                    Text(message, Modifier.verticalScroll(rememberScrollState()))
+                },
+                measurePolicy = { measurables, constraints ->
+                    val measurable = measurables.single()
+                    val placeable = measurable.measure(constraints)
+
+                    layout(
+                        width = placeable.width,
+                        height = placeable.height,
+                        alignmentLines = mapOf(
+                            FirstBaseline to AlignmentLine.Unspecified
+                        )
+                    ) {
+                        placeable.place(0, 0)
+                    }
+                }
+            )
+        },
         confirmButton = {
             TextButton(onClick = close) {
                 Text(stringResource(R.string.generic_ok))
