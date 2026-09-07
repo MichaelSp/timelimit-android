@@ -105,15 +105,16 @@ sealed class AppBaseHandling {
             } else if (foregroundAppPackageName == null) {
                 return Idle
             } else {
-                val allowListLevel = if (
-                    (foregroundAppPackageName == BuildConfig.APPLICATION_ID) ||
-                    (isSystemImageApp && AndroidIntegrationApps.ignoredApps[foregroundAppPackageName] == AndroidIntegrationApps.IgnoredAppHandling.Ignore)
-                ) BlockingLevel.App
-                else if (
-                    foregroundAppActivityName != null &&
-                    isSystemImageApp && AndroidIntegrationApps.shouldIgnoreActivity(foregroundAppPackageName, foregroundAppActivityName)
-                ) BlockingLevel.Activity
-                else null
+                val allowListLevel = if (foregroundAppPackageName == BuildConfig.APPLICATION_ID) BlockingLevel.App
+                else if (isSystemImageApp) {
+                    if (
+                        AndroidIntegrationApps.ignoredApps[foregroundAppPackageName] == AndroidIntegrationApps.IgnoredAppHandling.Ignore
+                    ) BlockingLevel.App
+                    else if (
+                        foregroundAppActivityName != null && AndroidIntegrationApps.shouldIgnoreActivity(foregroundAppPackageName, foregroundAppActivityName)
+                    ) BlockingLevel.Activity
+                    else null
+                } else null
 
                 if (allowListLevel != null) return Allowlist(allowListLevel)
                 else if (deviceRelatedData.temporarilyAllowedApps.contains(foregroundAppPackageName)) {
