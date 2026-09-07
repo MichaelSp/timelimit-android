@@ -110,19 +110,21 @@ sealed class AppBaseHandling {
         ): AppBaseHandling {
             if (pauseForegroundAppBackgroundLoop) {
                 return PauseLogic
+            } else if (foregroundAppPackageName == null) {
+                return Idle
             } else if (
                     (foregroundAppPackageName == BuildConfig.APPLICATION_ID) ||
-                    (foregroundAppPackageName != null && isSystemImageApp && AndroidIntegrationApps.ignoredApps[foregroundAppPackageName] == AndroidIntegrationApps.IgnoredAppHandling.Ignore)
+                    (isSystemImageApp && AndroidIntegrationApps.ignoredApps[foregroundAppPackageName] == AndroidIntegrationApps.IgnoredAppHandling.Ignore)
             ) {
                 return Whitelist.App
             } else if (
-                foregroundAppPackageName != null && foregroundAppActivityName != null &&
+                foregroundAppActivityName != null &&
                 isSystemImageApp && AndroidIntegrationApps.shouldIgnoreActivity(foregroundAppPackageName, foregroundAppActivityName)
             ) {
                 return Whitelist.Activity
-            } else if (foregroundAppPackageName != null && deviceRelatedData.temporarilyAllowedApps.contains(foregroundAppPackageName)) {
+            } else if (deviceRelatedData.temporarilyAllowedApps.contains(foregroundAppPackageName)) {
                 return TemporarilyAllowed
-            } else if (foregroundAppPackageName != null) {
+            } else {
                 val appCategory = run {
                     val tryActivityLevelBlocking = deviceRelatedData.deviceEntry.enableActivityLevelBlocking && foregroundAppActivityName != null
                     val appLevelCategory = userRelatedData.findCategoryAppTryDeviceSpecificFirst(
@@ -172,8 +174,6 @@ sealed class AppBaseHandling {
                             } != null
                     )
                 }
-            } else {
-                return Idle
             }
         }
 
