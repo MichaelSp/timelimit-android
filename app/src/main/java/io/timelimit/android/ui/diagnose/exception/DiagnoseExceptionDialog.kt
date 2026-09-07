@@ -1,5 +1,5 @@
 /*
- * TimeLimit Copyright <C> 2019 - 2023 Jonas Lochmann
+ * TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -25,6 +25,14 @@ import io.timelimit.android.R
 import io.timelimit.android.util.Clipboard
 
 @Composable
+fun DiagnoseExceptionDialog(dialog: ErrorDialog) {
+    DiagnoseExceptionDialog(
+        message = dialog.message,
+        close = dialog.close
+    )
+}
+
+@Composable
 fun DiagnoseExceptionDialog(message: String, close: () -> Unit) {
     val context = LocalContext.current
 
@@ -45,3 +53,5 @@ fun DiagnoseExceptionDialog(message: String, close: () -> Unit) {
         }
     )
 }
+
+data class ErrorDialog(val message: String, val close: () -> Unit)

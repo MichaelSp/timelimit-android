@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.outlined.Info
 import io.timelimit.android.R
+import io.timelimit.android.ui.diagnose.exception.ErrorDialog
 import io.timelimit.android.ui.manage.device.manage.permission.PermissionScreenContent
 import io.timelimit.android.ui.model.account.AccountDeletion
 import io.timelimit.android.ui.model.managedevice.DeviceOwnerHandling
@@ -309,7 +310,7 @@ sealed class Screen(
         state: State.Setup.ParentConsent,
         val content: SetupParentHandling.ParentSetupConsent,
         override val snackbarHostState: SnackbarHostState,
-        val errorDialog: Pair<String, () -> Unit>?
+        val errorDialog: ErrorDialog?
     ): Screen(state), ScreenWithSnackbar
 }
 

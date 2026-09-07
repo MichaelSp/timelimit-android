@@ -99,5 +99,5 @@ fun DeleteFinalConfirmationScreen(
         }
     }
 
-    if (content.errorDialog != null) DiagnoseExceptionDialog(content.errorDialog.message, content.errorDialog.close)
+    if (content.errorDialog != null) DiagnoseExceptionDialog(content.errorDialog)
 }

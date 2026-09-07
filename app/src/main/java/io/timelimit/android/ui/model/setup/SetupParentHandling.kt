@@ -1,5 +1,5 @@
 /*
- * TimeLimit Copyright <C> 2019 - 2025 Jonas Lochmann
+ * TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -32,6 +32,7 @@ import io.timelimit.android.sync.network.ServerDataStatus
 import io.timelimit.android.sync.network.StatusOfMailAddress
 import io.timelimit.android.sync.network.api.ConflictHttpError
 import io.timelimit.android.sync.network.api.UnauthorizedHttpError
+import io.timelimit.android.ui.diagnose.exception.ErrorDialog
 import io.timelimit.android.ui.diagnose.exception.ExceptionUtil
 import io.timelimit.android.ui.model.ActivityCommand
 import io.timelimit.android.ui.model.Screen
@@ -403,7 +404,7 @@ object SetupParentHandling {
                 content = content,
                 snackbarHostState = snackbarHostState,
                 errorDialog = state.error?.let { error ->
-                    Pair(error) { updateState { it.copy(error = null) } }
+                    ErrorDialog(error) { updateState { it.copy(error = null) } }
                 }
             )
         })

@@ -1,5 +1,5 @@
 /*
- * TimeLimit Copyright <C> 2019 - 2023 Jonas Lochmann
+ * TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -33,15 +33,15 @@ import androidx.compose.ui.unit.dp
 import io.timelimit.android.BuildConfig
 import io.timelimit.android.R
 import io.timelimit.android.ui.diagnose.exception.DiagnoseExceptionDialog
+import io.timelimit.android.ui.diagnose.exception.ErrorDialog
 import io.timelimit.android.ui.model.setup.SetupParentHandling
 import io.timelimit.android.ui.view.NotifyPermissionCard
 import io.timelimit.android.ui.view.SwitchRow
-import io.timelimit.android.update.UpdateUtil
 
 @Composable
 fun ParentSetupConsent(
     content: SetupParentHandling.ParentSetupConsent,
-    errorDialog: Pair<String, () -> Unit>?,
+    errorDialog: ErrorDialog?,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -86,7 +86,7 @@ fun ParentSetupConsent(
         }
     }
 
-    if (errorDialog != null) DiagnoseExceptionDialog(errorDialog.first, errorDialog.second)
+    if (errorDialog != null) DiagnoseExceptionDialog(errorDialog)
 }
 
 @Composable

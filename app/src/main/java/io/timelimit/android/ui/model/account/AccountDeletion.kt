@@ -1,5 +1,5 @@
 /*
- * TimeLimit Copyright <C> 2019 - 2023 Jonas Lochmann
+ * TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,6 +24,7 @@ import io.timelimit.android.data.model.UserType
 import io.timelimit.android.logic.AppLogic
 import io.timelimit.android.sync.network.api.GoneHttpError
 import io.timelimit.android.sync.network.api.HttpError
+import io.timelimit.android.ui.diagnose.exception.ErrorDialog
 import io.timelimit.android.ui.diagnose.exception.ExceptionUtil
 import io.timelimit.android.ui.model.Screen
 import io.timelimit.android.ui.model.State
@@ -64,8 +65,6 @@ object AccountDeletion {
                 val updateConfirmPremiumLoss: (Boolean) -> Unit,
                 val finalConfirmation: (() -> Unit)?
             )
-
-            data class ErrorDialog(val message: String, val close: () -> Unit)
         }
 
         object Done: MyScreen()
@@ -196,7 +195,7 @@ object AccountDeletion {
                         finalConfirmation = if (state.didConfirmPremiumLoss) finalConfirmation else null
                     ),
                     errorDialog = state.errorDialog?.let { message ->
-                        MyScreen.FinalConfirmation.ErrorDialog(
+                        ErrorDialog(
                             message = message,
                             close = { updateState { it.copy(errorDialog = null) } }
                         )
