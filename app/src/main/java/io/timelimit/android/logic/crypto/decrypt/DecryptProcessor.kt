@@ -63,8 +63,7 @@ object DecryptProcessor {
                 val (baseContent, baseHeader) = try {
                     InstalledAppsUtil.decryptAppList(
                         baseData.metadata.currentGenerationKey ?: continue,
-                        baseData.encryptedData,
-                        permitLegacy = true
+                        baseData.encryptedData
                     ) to CryptContainer.Header.read(baseData.encryptedData)
                 } catch (_: CryptException) {
                     if (BuildConfig.DEBUG) {
@@ -87,8 +86,7 @@ object DecryptProcessor {
                 val diffContent = try {
                     InstalledAppsUtil.decryptAppDiff(
                         diffData.metadata.currentGenerationKey ?: continue,
-                        diffData.encryptedData,
-                        permitLegacy = true
+                        diffData.encryptedData
                     )
                 } catch (_: CryptException) {
                     if (BuildConfig.DEBUG) {

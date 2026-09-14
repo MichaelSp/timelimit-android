@@ -28,7 +28,6 @@ object CryptContainer {
     private const val AUTH_TAG_BITS = 128
     private const val AUTH_TAG_BYTES = AUTH_TAG_BITS / 8
 
-    const val FORMAT_LEGACY = 0
     const val FORMAT_APP_LIST_V2 = 1
     const val FORMAT_APP_DIFF_V2 = 2
 

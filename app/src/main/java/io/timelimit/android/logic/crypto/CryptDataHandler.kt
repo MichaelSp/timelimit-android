@@ -171,25 +171,24 @@ object CryptDataHandler {
         fun or(other: Result) = Result(this.didCreateKeyRequests or other.didCreateKeyRequests)
     }
 
-    fun isKeyValid(key: ByteArray, data: ByteArray, type: Int) = try {
-        CryptContainer.decrypt(key, data, CryptContainer.FORMAT_LEGACY)
-
-        true
-    } catch (_: CryptException.WrongKey) {
+    fun isKeyValid(key: ByteArray, data: ByteArray, type: Int) =
         try {
-            if (type == CryptContainerMetadata.TYPE_APP_LIST_BASE) {
-                CryptContainer.decrypt(key, data, CryptContainer.FORMAT_APP_LIST_V2)
+            when (type) {
+                CryptContainerMetadata.TYPE_APP_LIST_BASE -> {
+                    CryptContainer.decrypt(key, data, CryptContainer.FORMAT_APP_LIST_V2)
 
-                true
-            } else if (type == CryptContainerMetadata.TYPE_APP_LIST_DIFF) {
-                CryptContainer.decrypt(key, data, CryptContainer.FORMAT_APP_DIFF_V2)
+                    true
+                }
+                CryptContainerMetadata.TYPE_APP_LIST_DIFF -> {
+                    CryptContainer.decrypt(key, data, CryptContainer.FORMAT_APP_DIFF_V2)
 
-                true
-            } else {
-                false
+                    true
+                }
+                else -> {
+                    false
+                }
             }
         } catch (_: CryptException.WrongKey) {
             false
         }
-    }
 }
