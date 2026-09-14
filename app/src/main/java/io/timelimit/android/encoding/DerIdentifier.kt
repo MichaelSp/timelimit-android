@@ -148,7 +148,7 @@ data class DerIdentifier(
 
             writer.write(
                 encodedNumber.sliceArray(
-                    encodedNumberWriteIndex..encodedNumber.size
+                    encodedNumberWriteIndex until encodedNumber.size
                 ).toByteArray()
             )
         }
