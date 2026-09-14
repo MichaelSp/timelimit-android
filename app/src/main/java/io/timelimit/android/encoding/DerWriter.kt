@@ -16,6 +16,7 @@
 
 package io.timelimit.android.encoding
 
+import io.timelimit.android.extensions.countWhile
 import okio.ByteString.Companion.toByteString
 import java.io.OutputStream
 import java.nio.ByteBuffer
@@ -73,12 +74,14 @@ fun DerWriter.writeIntegerLengthAndValue(encodedValue: ByteArray) {
 
     val valueNegative = encodedValue[0] < 0
 
-    val firstTakenByte = encodedValue.lastIndexOf(
-        if (valueNegative) -1 else 0
-    ) + 1
+    val firstTakenByte = encodedValue
+        .asIterable()
+        .countWhile { it == (if (valueNegative) 255.toByte() else 0.toByte()) }
 
-    // avoid making numbers negative incorrectly
-    val takeExtraByte = !valueNegative && firstTakenByte < encodedValue.size && encodedValue[firstTakenByte] < 0
+    // ensure keeping the sign
+    val firstByteNegative = firstTakenByte < encodedValue.size && encodedValue[firstTakenByte] < 0
+
+    val takeExtraByte = firstByteNegative != valueNegative
 
     val takenBytesLength =
         (encodedValue.size - firstTakenByte) + (if (takeExtraByte) 1 else 0)
@@ -86,7 +89,9 @@ fun DerWriter.writeIntegerLengthAndValue(encodedValue: ByteArray) {
     writeLength(takenBytesLength.toLong())
 
     if (takeExtraByte) {
-        write(byteArrayOf(0))
+        write(byteArrayOf(
+            if (valueNegative) 255.toByte() else 0.toByte()
+        ))
     }
 
     write(encodedValue.sliceArray(firstTakenByte until encodedValue.size))
