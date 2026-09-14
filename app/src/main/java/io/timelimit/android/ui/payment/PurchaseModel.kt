@@ -82,8 +82,8 @@ class PurchaseModel(application: Application): AndroidViewModel(application) {
                                 )
 
                                 Status.ReadyToken(token)
-                            } catch (ex: NotFoundHttpError) {
-                                Status.Error.Unrecoverable.ServerClientCombinationUnsupported
+                            } catch (_: NotFoundHttpError) {
+                                Status.Error.Unrecoverable.ServerRejectedError
                             }
                         } else Status.WaitingForAuth
                         CanDoPurchaseStatus.NotDueToOldPurchase -> Status.Error.Unrecoverable.ExistingPaymentError
