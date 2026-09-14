@@ -16,6 +16,8 @@
 package io.timelimit.android.ui.model
 
 import android.os.Bundle
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BugReport
 import androidx.fragment.app.Fragment
 import io.timelimit.android.R
 import io.timelimit.android.integration.platform.SystemPermission
@@ -89,7 +91,15 @@ sealed class State (val previous: State?): Serializable {
             previous = previousOverview,
             fragmentClass = AboutFragmentWrapped::class.java,
             containerId = R.id.fragment_about
-        )
+        ) {
+            override val toolbarIcons: List<Menu.Icon> get() = listOf(
+                Menu.Icon(
+                    icon = Icons.Filled.BugReport,
+                    labelResource = R.string.about_diagnose_title,
+                    action = UpdateStateCommand.About.Diagnose
+                )
+            )
+        }
 
         sealed class Sub(
             previous: State,
