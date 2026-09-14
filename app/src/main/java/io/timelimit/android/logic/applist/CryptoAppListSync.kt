@@ -25,19 +25,13 @@ import io.timelimit.android.logic.ServerApiLevelInfo
 import io.timelimit.android.logic.applist.data.InstalledAppsDer
 import io.timelimit.android.logic.applist.data.InstalledAppsDifferenceDer
 import io.timelimit.android.logic.applist.data.SavedAppsDifferenceDer
-import io.timelimit.android.proto.build
-import io.timelimit.android.proto.encodeDeflated
 import io.timelimit.android.proto.encodeDeflatedDer
 import io.timelimit.android.sync.SyncUtil
 import io.timelimit.android.sync.actions.AppLogicAction
 import io.timelimit.android.sync.actions.UpdateInstalledAppsAction
 import io.timelimit.android.sync.actions.apply.ApplyActionUtil
-import io.timelimit.proto.applist.InstalledAppsDifferenceProto
-import io.timelimit.proto.applist.SavedAppsDifferenceProto
 
 object CryptoAppListSync {
-    private val ENCRYPT_LEGACY = Math.random() >= 0.5
-
     class TooLargeException(val size: Int): RuntimeException("app list is too big: $size")
 
     suspend fun sync(
@@ -112,30 +106,14 @@ object CryptoAppListSync {
             ) {
                 val (baseEncrypted, diffEncrypted) = Threads.crypto.executeAndWait {
                     val baseEncrypted =
-                        if (ENCRYPT_LEGACY)
-                            CryptContainer.encrypt(
-                                installed.toProto().encodeDeflated(),
-                                baseCryptConfig.params,
-                                CryptContainer.FORMAT_LEGACY
-                            )
-                    else
-                            CryptContainer.encrypt(
-                                encodeDeflatedDer { installed.derEncode(it) },
-                                baseCryptConfig.params,
-                                CryptContainer.FORMAT_APP_LIST_V2
-                            )
+                        CryptContainer.encrypt(
+                            encodeDeflatedDer { installed.derEncode(it) },
+                            baseCryptConfig.params,
+                            CryptContainer.FORMAT_APP_LIST_V2
+                        )
 
                     val diffEncrypted =
-                        if (ENCRYPT_LEGACY) {
-                            CryptContainer.encrypt(
-                                SavedAppsDifferenceProto.build(
-                                    baseEncrypted,
-                                    InstalledAppsDifferenceProto()
-                                ).encodeDeflated(),
-                                diffCryptConfig.params,
-                                CryptContainer.FORMAT_LEGACY
-                            )
-                        } else {
+                        run {
                             val baseHeader = CryptContainer.Header.read(baseEncrypted)
 
                             val diff = SavedAppsDifferenceDer(
@@ -203,16 +181,7 @@ object CryptoAppListSync {
                 syncUtil.requestImportantSync()
             } else {
                 val diffEncrypted =
-                    if (ENCRYPT_LEGACY) {
-                        CryptContainer.encrypt(
-                            SavedAppsDifferenceProto.build(
-                                savedCrypt.base.decrypted.header,
-                                diffCrypto.toProto()
-                            ).encodeDeflated(),
-                            diffCryptConfig.params,
-                            CryptContainer.FORMAT_LEGACY
-                        )
-                    } else {
+                    run {
                         val baseHeader = savedCrypt.base.decrypted.header
 
                         val diff = SavedAppsDifferenceDer(
