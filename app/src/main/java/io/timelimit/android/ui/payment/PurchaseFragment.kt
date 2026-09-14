@@ -62,7 +62,6 @@ class PurchaseFragment : Fragment(), FragmentWithCustomTitle {
                             is PurchaseModel.Status.Error.Recoverable.NetworkError -> getString(R.string.error_network)
                             PurchaseModel.Status.Error.Unrecoverable.ExistingPaymentError -> getString(R.string.purchase_error_existing_payment)
                             PurchaseModel.Status.Error.Unrecoverable.ServerRejectedError -> getString(R.string.purchase_error_server_rejected)
-                            PurchaseModel.Status.Error.Unrecoverable.ServerClientCombinationUnsupported -> getString(R.string.purchase_error_server_different_key)
                         }
 
                         binding.showRetryButton = when (fragmentStatus) {

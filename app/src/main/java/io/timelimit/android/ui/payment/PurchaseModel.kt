@@ -104,7 +104,6 @@ class PurchaseModel(application: Application): AndroidViewModel(application) {
             sealed class Unrecoverable: Error() {
                 object ExistingPaymentError: Unrecoverable()
                 object ServerRejectedError: Unrecoverable()
-                object ServerClientCombinationUnsupported: Unrecoverable()
             }
         }
         class ReadyToken(val token: String): Status()
