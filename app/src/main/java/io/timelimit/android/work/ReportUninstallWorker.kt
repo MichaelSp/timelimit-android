@@ -1,5 +1,5 @@
 /*
- * TimeLimit Copyright <C> 2019 - 2022 Jonas Lochmann
+ * TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,6 +24,7 @@ import io.timelimit.android.R
 import io.timelimit.android.integration.platform.android.NotificationChannels
 import io.timelimit.android.integration.platform.android.NotificationIds
 import io.timelimit.android.logic.DefaultAppLogic
+import io.timelimit.android.logic.ServerLogic
 
 class ReportUninstallWorker(val context: Context, workerParameters: WorkerParameters): CoroutineWorker(context, workerParameters) {
     companion object {
@@ -69,7 +70,12 @@ class ReportUninstallWorker(val context: Context, workerParameters: WorkerParame
             val deviceAuthToken = inputData.getString(DATA_AUTH_TOKEN)!!
             val customServerUrl = inputData.getString(DATA_CUSTOM_SERVER_URL) ?: ""
 
-            logic.serverLogic.getServerFromCustomServerUrl(customServerUrl).reportDeviceRemoved(deviceAuthToken)
+            ServerLogic.ServerConfig(
+                deviceAuthToken = deviceAuthToken,
+                customServerUrl = customServerUrl,
+                serverLogic = logic.serverLogic,
+                isAppEnabled = true
+            ).api.reportDeviceRemoved(deviceAuthToken)
 
             if (BuildConfig.DEBUG) {
                 Log.d(LOG_TAG, "doWork() succeeded")

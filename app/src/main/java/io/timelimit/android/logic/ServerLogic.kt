@@ -1,5 +1,5 @@
 /*
- * TimeLimit Copyright <C> 2019 - 2020 Jonas Lochmann
+ * TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,18 +21,6 @@ import io.timelimit.android.coroutines.executeAndWait
 import io.timelimit.android.sync.network.api.ServerApi
 
 class ServerLogic(private val appLogic: AppLogic) {
-    companion object {
-        private fun getServerUrlFromCustomServerUrl(customServerUrl: String) = customServerUrl.let { savedUrl ->
-            if (savedUrl.isEmpty()) {
-                BuildConfig.serverUrl
-            } else {
-                savedUrl
-            }
-        }
-    }
-
-    fun getServerFromCustomServerUrl(customServerUrl: String) = appLogic.serverCreator(getServerUrlFromCustomServerUrl(customServerUrl))
-
     suspend fun getServerConfigCoroutine(): ServerConfig {
         return Threads.database.executeAndWait {
             appLogic.database.runInTransaction {
@@ -57,7 +45,14 @@ class ServerLogic(private val appLogic: AppLogic) {
             private val serverLogic: ServerLogic
     ) {
         val hasAuthToken = deviceAuthToken != ""
-        val serverUrl = ServerLogic.getServerUrlFromCustomServerUrl(customServerUrl)
-        val api: ServerApi by lazy { serverLogic.getServerFromCustomServerUrl(serverUrl) }
+
+        private val serverUrlAndIsDefaultServer =
+            if (customServerUrl.isEmpty()) Pair(BuildConfig.serverUrl, true)
+            else Pair(customServerUrl, false)
+
+        val serverUrl = serverUrlAndIsDefaultServer.first
+        val isDefaultServer = serverUrlAndIsDefaultServer.second
+
+        val api: ServerApi by lazy { serverLogic.appLogic.serverCreator(serverUrl) }
     }
 }
