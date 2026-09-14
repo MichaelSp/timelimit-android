@@ -48,7 +48,7 @@ object InstalledAppsUtil {
         )
     }
 
-    suspend fun getEncryptedInstalledAppsFromDatabase(database: Database, deviceId: String): EncryptedInstalledApps {
+    suspend fun getEncryptedInstalledAppsFromDatabase(database: Database, deviceId: String, permitLegacy: Boolean): EncryptedInstalledApps {
         if (BuildConfig.DEBUG) {
             Log.d(LOG_TAG, "getEncryptedInstalledAppsFromDatabase()")
         }
@@ -80,7 +80,8 @@ object InstalledAppsUtil {
 
                     val baseData = decryptAppList(
                         key = baseValue.metadata.currentGenerationKey,
-                        data = baseValue.encryptedData
+                        data = baseValue.encryptedData,
+                        permitLegacy = permitLegacy
                     )
 
                     Decrypted(
@@ -112,7 +113,8 @@ object InstalledAppsUtil {
 
                     val diffData = decryptAppDiff(
                         key = diffValue.metadata.currentGenerationKey,
-                        data = diffValue.encryptedData
+                        data = diffValue.encryptedData,
+                        permitLegacy = permitLegacy
                     )
 
                     Decrypted(
@@ -190,7 +192,7 @@ object InstalledAppsUtil {
         )
     }
 
-    fun decryptAppList(key: ByteArray, data: ByteArray) = try {
+    fun decryptAppList(key: ByteArray, data: ByteArray, permitLegacy: Boolean) = try {
         val baseDecrypted = CryptContainer.decrypt(
             key,
             data,
@@ -198,7 +200,9 @@ object InstalledAppsUtil {
         )
 
         baseDecrypted.decodeInflatedDer(InstalledAppsDer::derDecode)
-    } catch (_: CryptException.WrongKey) {
+    } catch (ex: CryptException.WrongKey) {
+        if (!permitLegacy) throw ex
+
         val baseDecrypted = CryptContainer.decrypt(
             key,
             data,
@@ -210,7 +214,7 @@ object InstalledAppsUtil {
         }
     }
 
-    fun decryptAppDiff(key: ByteArray, data: ByteArray) = try {
+    fun decryptAppDiff(key: ByteArray, data: ByteArray, permitLegacy: Boolean) = try {
         val diffDecrypted = CryptContainer.decrypt(
             key,
             data,
@@ -218,7 +222,9 @@ object InstalledAppsUtil {
         )
 
         diffDecrypted.decodeInflatedDer(SavedAppsDifferenceDer::derDecode)
-    } catch (_: CryptException.WrongKey) {
+    } catch (ex: CryptException.WrongKey) {
+        if (!permitLegacy) throw ex
+
         val diffDecrypted = CryptContainer.decrypt(
             key,
             data,

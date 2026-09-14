@@ -76,7 +76,7 @@ object CryptoAppListSync {
             }
         }
 
-        val savedCrypt = InstalledAppsUtil.getEncryptedInstalledAppsFromDatabase(database, deviceState.id)
+        val savedCrypt = InstalledAppsUtil.getEncryptedInstalledAppsFromDatabase(database, deviceState.id, permitLegacy = false)
 
         val baseCryptConfig = prepareEncryption(
             encrypted = savedCrypt.base,
