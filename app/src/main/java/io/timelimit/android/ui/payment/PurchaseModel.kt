@@ -60,7 +60,7 @@ class PurchaseModel(application: Application): AndroidViewModel(application) {
     private fun prepare(auth: ActivityViewModel) {
         runAsync {
             lock.withLock {
-                try {
+                statusInternal.value = try {
                     statusInternal.value = Status.Preparing
 
                     val server = logic.serverLogic.getServerConfigCoroutine()
@@ -68,7 +68,7 @@ class PurchaseModel(application: Application): AndroidViewModel(application) {
                     suspend fun canDoPurchase() = if (server.hasAuthToken) server.api.canDoPurchase(server.deviceAuthToken)
                     else CanDoPurchaseStatus.NoForUnknownReason
 
-                    statusInternal.value = when (canDoPurchase()) {
+                    when (canDoPurchase()) {
                         is CanDoPurchaseStatus.Yes -> if (auth.isParentAuthenticated()) {
                             try {
                                 val authData = ApplyDirectCallAuthentication.from(
