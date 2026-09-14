@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.outlined.Info
 import io.timelimit.android.R
+import io.timelimit.android.integration.platform.BatteryStatus
 import io.timelimit.android.ui.diagnose.exception.ErrorDialog
 import io.timelimit.android.ui.manage.device.manage.permission.PermissionScreenContent
 import io.timelimit.android.ui.model.account.AccountDeletion
@@ -313,6 +314,14 @@ sealed class Screen(
         override val snackbarHostState: SnackbarHostState,
         val errorDialog: ErrorDialog?
     ): Screen(state), ScreenWithSnackbar
+
+    class DiagnoseBatteryScreen(
+        state: State.About.DiagnoseScreen.Battery,
+        val content: BatteryStatus,
+        override val backStack: List<BackStackItem>
+    ): Screen(state), ScreenWithTitle, ScreenWithBackStack {
+        override val title: Title = Title.StringResource(R.string.diagnose_bat_title)
+    }
 }
 
 interface ScreenWithAuthenticationFab

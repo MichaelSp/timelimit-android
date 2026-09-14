@@ -15,16 +15,36 @@
  */
 package io.timelimit.android.ui.model.main
 
+import androidx.lifecycle.asFlow
 import io.timelimit.android.R
+import io.timelimit.android.flow.Case
+import io.timelimit.android.flow.splitConflated
+import io.timelimit.android.logic.AppLogic
 import io.timelimit.android.ui.model.BackStackItem
 import io.timelimit.android.ui.model.Screen
 import io.timelimit.android.ui.model.State
 import io.timelimit.android.ui.model.Title
+import io.timelimit.android.ui.model.flow.Case
+import io.timelimit.android.ui.model.flow.splitConflated
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.transform
 
 object AboutHandling {
     fun handle(
+        logic: AppLogic,
+        state: Flow<State.About>,
+        updateState: ((State.About) -> State) -> Unit,
+        fragmentIds: MutableSet<Int>
+    ) = state.splitConflated(
+        Case.simple { state -> handleDiagnoseBattery(logic, state, updateMethod(updateState)) },
+        Case.simple { state -> handleLegacy(state, updateState, fragmentIds) },
+    )
+
+    private fun handleLegacy(
         state: Flow<State.About>,
         updateState: ((State.About) -> State) -> Unit,
         fragmentIds: MutableSet<Int>
@@ -76,4 +96,38 @@ object AboutHandling {
             finalBackStack
         ))
     }
+
+    private fun handleDiagnoseBattery(
+        logic: AppLogic,
+        stateLive: Flow<State.About.DiagnoseScreen.Battery>,
+        updateState: ((State.About.DiagnoseScreen.Battery) -> State) -> Unit
+    ): Flow<Screen> {
+        val backStack = buildDiagnoseScreenBackStack(updateState)
+        val batteryLive = logic.platformIntegration.getBatteryStatusLive().asFlow()
+
+        return stateLive.combine(batteryLive) { state, battery ->
+            Screen.DiagnoseBatteryScreen(state, battery, backStack)
+        }
+    }
+
+    private fun buildDiagnoseScreenBackStack(updateState: ((State.About.DiagnoseScreen.Sub) -> State) -> Unit) = listOf(
+        BackStackItem(
+            Title.StringResource(R.string.main_tab_overview),
+            action = {
+                updateState { it.previousOverview }
+            }
+        ),
+        BackStackItem(
+            Title.StringResource(R.string.main_tab_about),
+            action = {
+                updateState { it.previousAbout }
+            }
+        ),
+        BackStackItem(
+            Title.StringResource(R.string.about_diagnose_title),
+            action = {
+                updateState { it.previousMain }
+            }
+        )
+    )
 }

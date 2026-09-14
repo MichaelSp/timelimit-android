@@ -50,7 +50,7 @@ class MainModel(application: Application): AndroidViewModel(application) {
         Case.simple<_, _, State.ManageDevice> { state -> ManageDeviceHandling.processState(logic, api.activityCommand, api.authentication, state, updateMethod(::updateState)) },
         Case.simple<_, _, State.Setup> { state -> SetupHandling.handle(logic, api.activityCommand, api.permissionsChanged, state, updateMethod(::updateState)) },
         Case.simple<_, _, State.DeleteAccount> { AccountDeletion.handle(logic, scope, share(it), updateMethod(::updateState)) },
-        Case.simple<_, _, State.About> { state -> AboutHandling.handle(state, updateMethod(::updateState), fragmentIds) },
+        Case.simple<_, _, State.About> { state -> AboutHandling.handle(logic, state, updateMethod(::updateState), fragmentIds) },
         Case.simple<_, _, FragmentState> { state ->
             state.transform {
                 fragmentIds.add(it.containerId)
