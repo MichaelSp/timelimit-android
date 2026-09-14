@@ -16,10 +16,12 @@
 package io.timelimit.android.ui.model.main
 
 import androidx.lifecycle.asFlow
+import androidx.lifecycle.map
 import io.timelimit.android.R
 import io.timelimit.android.flow.Case
 import io.timelimit.android.flow.splitConflated
 import io.timelimit.android.logic.AppLogic
+import io.timelimit.android.ui.diagnose.DiagnoseClockScreenContent
 import io.timelimit.android.ui.model.BackStackItem
 import io.timelimit.android.ui.model.Screen
 import io.timelimit.android.ui.model.State
@@ -31,7 +33,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.transform
+import java.util.TimeZone
+import kotlin.time.Duration.Companion.seconds
 
 object AboutHandling {
     fun handle(
@@ -41,6 +46,7 @@ object AboutHandling {
         fragmentIds: MutableSet<Int>
     ) = state.splitConflated(
         Case.simple { state -> handleDiagnoseBattery(logic, state, updateMethod(updateState)) },
+        Case.simple { state -> handleDiagnoseClock(logic, state, updateMethod(updateState)) },
         Case.simple { state -> handleLegacy(state, updateState, fragmentIds) },
     )
 
@@ -107,6 +113,46 @@ object AboutHandling {
 
         return stateLive.combine(batteryLive) { state, battery ->
             Screen.DiagnoseBatteryScreen(state, battery, backStack)
+        }
+    }
+
+    private fun handleDiagnoseClock(
+        logic: AppLogic,
+        stateLive: Flow<State.About.DiagnoseScreen.Clock>,
+        updateState: ((State.About.DiagnoseScreen.Clock) -> State) -> Unit
+    ): Flow<Screen> {
+        val backStack = buildDiagnoseScreenBackStack(updateState)
+
+        val networkTimeEnabledLive = logic.realTimeLogic.shouldQueryTime.asFlow()
+
+        val timeZoneLive = logic.deviceUserEntry.map { TimeZone.getTimeZone(it?.timeZone) ?: logic.timeApi.getSystemTimeZone() }.asFlow()
+
+        val timeAndDurationSinceLastQueryLive = flow {
+            while (true) {
+                val time = logic.realTimeLogic.getCurrentTimeInMillis()
+                val duration = logic.realTimeLogic.durationSinceLastSuccessfullyTimeSync
+
+                emit(Pair(time, duration))
+
+                delay(1.seconds)
+            }
+        }
+
+        return combine(stateLive, networkTimeEnabledLive, timeAndDurationSinceLastQueryLive, timeZoneLive) { state, networkTimeEnabled, (time, durationSinceLastSuccessfullySync), timeZone ->
+            val content = DiagnoseClockScreenContent(
+                timeZone = timeZone,
+                timestamp = time,
+                networkTime = if (networkTimeEnabled) DiagnoseClockScreenContent.NetworkTime(
+                    durationSinceLastSuccessfullySync = durationSinceLastSuccessfullySync,
+                    requestSync = { logic.realTimeLogic.tryQueryTime() }
+                ) else null
+            )
+
+            Screen.DiagnoseClockScreen(
+                state,
+                content,
+                backStack
+            )
         }
     }
 

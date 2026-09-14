@@ -23,6 +23,7 @@ import androidx.fragment.app.FragmentManager
 import io.timelimit.android.ui.account.DeleteRegistrationScreen
 import io.timelimit.android.ui.authentication.AuthenticateByMailScreen
 import io.timelimit.android.ui.diagnose.DiagnoseBatteryScreen
+import io.timelimit.android.ui.diagnose.DiagnoseClockScreen
 import io.timelimit.android.ui.diagnose.deviceowner.DeviceOwnerScreen
 import io.timelimit.android.ui.manage.category.blocked_times.BlockedTimesScreen
 import io.timelimit.android.ui.manage.child.ManageChildScreen
@@ -73,5 +74,6 @@ fun ScreenMultiplexer(
         is Screen.ManageChildCurrentDeviceScreen -> CurrentDeviceScreen(screen = screen, modifier = modifier.padding(paddingValues))
         is Screen.ManageChildScreen -> ManageChildScreen(intro = screen.intro, screen = screen.content, modifier = modifier.padding(paddingValues))
         is Screen.DiagnoseBatteryScreen -> DiagnoseBatteryScreen(screen.content, modifier.padding(paddingValues))
+        is Screen.DiagnoseClockScreen -> DiagnoseClockScreen(screen.content, Modifier.padding(paddingValues))
     }
 }

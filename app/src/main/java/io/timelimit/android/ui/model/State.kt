@@ -129,7 +129,7 @@ sealed class State (val previous: State?): Serializable {
             }
 
             class Battery(previous: Main): Sub(previous, Fragment::class.java, R.id.fragment_diagnose_battery)
-            class Clock(previous: Main): Sub(previous, DiagnoseClockFragment::class.java, R.id.fragment_diagnose_clock)
+            class Clock(previous: Main): Sub(previous, Fragment::class.java, R.id.fragment_diagnose_clock)
             class Connection(previous: Main): Sub(previous, DiagnoseConnectionFragment::class.java, R.id.fragment_diagnose_connection)
             class ExperimentalFlags(previous: Main): Sub(previous, DiagnoseExperimentalFlagFragment::class.java, R.id.fragment_diagnose_experimental_flag)
             class ExitReasons(previous: Main): Sub(previous, DiagnoseExitReasonFragment::class.java, R.id.fragment_diagnose_exit_reason)
