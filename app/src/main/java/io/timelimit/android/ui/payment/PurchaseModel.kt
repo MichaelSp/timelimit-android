@@ -81,7 +81,7 @@ class PurchaseModel(application: Application): AndroidViewModel(application) {
                                     parentPasswordSecondHash = authData.parentPasswordSecondHash
                                 )
 
-                                Status.ReadyToken(token)
+                                Status.ReadyToken(token, defaultServer = server.isDefaultServer)
                             } catch (_: NotFoundHttpError) {
                                 Status.Error.Unrecoverable.ServerRejectedError
                             }
@@ -106,7 +106,7 @@ class PurchaseModel(application: Application): AndroidViewModel(application) {
                 object ServerRejectedError: Unrecoverable()
             }
         }
-        class ReadyToken(val token: String): Status()
+        class ReadyToken(val token: String, val defaultServer: Boolean): Status()
         object Preparing: Status()
         object WaitingForAuth: Status()
     }

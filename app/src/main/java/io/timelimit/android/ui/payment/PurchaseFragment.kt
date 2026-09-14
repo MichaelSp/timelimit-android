@@ -78,9 +78,10 @@ class PurchaseFragment : Fragment(), FragmentWithCustomTitle {
                         binding.flipper.displayedChild = PAGE_AUTH
                     }
                     is PurchaseModel.Status.ReadyToken -> {
-                       binding.flipper.displayedChild = PAGE_TOKEN
+                        binding.flipper.displayedChild = PAGE_TOKEN
 
-                       binding.purchaseToken = fragmentStatus.token
+                        binding.isDefaultServer = fragmentStatus.defaultServer
+                        binding.purchaseToken = fragmentStatus.token
                     }
                 }.let { }
             } else {

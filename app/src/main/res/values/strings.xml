@@ -1437,6 +1437,9 @@
     <string name="purchase_done_text">Press back to go back to the App</string>
 
     <string name="purchase_requires_auth_text">You have to authenticate for the purchase</string>
+    <string name="purchase_token_explain_default_server">Visit https://purchase.timelimit.io/ to use this token:</string>
+    <string name="purchase_token_explain_custom_server">Ask you server administrator to learn what to do with the following token:</string>
+
     <string name="purchase_token_explain">See https://timelimit.io/en/#how-to-purchase for details on the purchase.
         Your purchase token is:
     </string>

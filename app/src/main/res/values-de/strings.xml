@@ -1389,10 +1389,8 @@
     <string name="purchase_done_text">Betätigen Sie die Zurück-Taste, um zur App zurückzukehren</string>
 
     <string name="purchase_requires_auth_text">Sie müssen sich für den Kauf anmelden</string>
-    <string name="purchase_token_explain">Unter https://timelimit.io/de/#how-to-purchase erfahren Sie,
-        wie Sie den Kauf durchführen können.
-        Ihr Kauftoken lautet:
-    </string>
+    <string name="purchase_token_explain_default_server">Unter https://purchase.timelimit.io/ können Sie den folgenden Kauftoken verwenden:</string>
+    <string name="purchase_token_explain_custom_server">Wenden Sie sich an Ihren Server-Administrator, um zu erfahren, was mit dem folgenden Token zu tun ist:</string>
 
     <string name="purchase_required_dialog_title">Vollversion erforderlich</string>
     <string name="purchase_required_dialog_text">

@@ -1,5 +1,5 @@
 <!--
-  TimeLimit Copyright <C> 2019 - 2024 Jonas Lochmann
+  TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
   This program is free software: you can redistribute it and/or modify
   it under the terms of the GNU General Public License as published by
   the Free Software Foundation version 3 of the License.
@@ -36,6 +36,10 @@
         <variable
             name="purchaseToken"
             type="String" />
+
+        <variable
+            name="isDefaultServer"
+            type="boolean" />
 
         <import type="android.view.View" />
     </data>
@@ -134,7 +138,8 @@
                 <TextView
                     android:textAppearance="?android:textAppearanceMedium"
                     android:gravity="center_horizontal"
-                    android:text="@string/purchase_token_explain"
+                    tools:text="@string/purchase_token_explain"
+                    android:text="@{isDefaultServer ? @string/purchase_token_explain_default_server : @string/purchase_token_explain_custom_server}"
                     android:autoLink="web"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content" />
