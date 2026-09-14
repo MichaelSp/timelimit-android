@@ -15,7 +15,6 @@
  */
 package io.timelimit.android.sync.actions
 
-import android.util.JsonReader
 import android.util.JsonWriter
 import io.timelimit.android.crypto.HexString
 import io.timelimit.android.data.IdGenerator
@@ -29,7 +28,6 @@ import io.timelimit.android.sync.network.ParentPassword
 import io.timelimit.android.sync.validation.ListValidation
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.*
 
 // Tip: [Ctrl] + [A] and [Ctrl] + [Shift] + [Minus] make this file easy to read
 
@@ -295,44 +293,6 @@ data class InstalledApp(val packageName: String, val title: String, val isLaunch
         private const val TITLE = "title"
         private const val IS_LAUNCHABLE = "isLaunchable"
         private const val RECOMMENDATION = "recommendation"
-
-        fun parse(reader: JsonReader): InstalledApp {
-            var packageName: String? = null
-            var title: String? = null
-            var isLaunchable: Boolean? = null
-            var recommendation: AppRecommendation? = null
-
-            reader.beginObject()
-            while (reader.hasNext()) {
-                when (reader.nextName()) {
-                    PACKAGE_NAME -> packageName = reader.nextString()
-                    TITLE -> title = reader.nextString()
-                    IS_LAUNCHABLE -> isLaunchable = reader.nextBoolean()
-                    RECOMMENDATION -> recommendation = AppRecommendationJson.parse(reader.nextString())
-                    else -> reader.skipValue()
-                }
-            }
-            reader.endObject()
-
-            return InstalledApp(
-                    packageName = packageName!!,
-                    title = title!!,
-                    isLaunchable = isLaunchable!!,
-                    recommendation = recommendation!!
-            )
-        }
-
-        fun parseList(reader: JsonReader): List<InstalledApp> {
-            val result = ArrayList<InstalledApp>()
-
-            reader.beginArray()
-            while (reader.hasNext()) {
-                result.add(parse(reader))
-            }
-            reader.endArray()
-
-            return Collections.unmodifiableList(result)
-        }
     }
 
     fun serialize(writer: JsonWriter) {
@@ -401,29 +361,6 @@ data class AppActivityItem (
         private const val PACKAGE_NAME = "p"
         private const val CLASS_NAME = "c"
         private const val TITLE = "t"
-
-        fun parse(reader: JsonReader): AppActivityItem {
-            var packageName: String? = null
-            var className: String? = null
-            var title: String? = null
-
-            reader.beginObject()
-            while (reader.hasNext()) {
-                when (reader.nextName()) {
-                    PACKAGE_NAME -> packageName = reader.nextString()
-                    CLASS_NAME -> className = reader.nextString()
-                    TITLE -> title = reader.nextString()
-                    else -> reader.skipValue()
-                }
-            }
-            reader.endObject()
-
-            return AppActivityItem(
-                    packageName = packageName!!,
-                    className = className!!,
-                    title = title!!
-            )
-        }
     }
 
     fun serialize(writer: JsonWriter) {
