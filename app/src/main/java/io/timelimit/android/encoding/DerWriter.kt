@@ -53,7 +53,7 @@ fun DerWriter.writeLength(length: Long) {
             it.rewind()
         }.toByteString().toByteArray()
 
-        val firstTakenByte = encodedLength.lastIndexOf(0) + 1
+        val firstTakenByte = encodedLength.asIterable().countWhile { it == 0.toByte() }
         val takenBytesLength = Long.SIZE_BYTES - firstTakenByte
 
         write(byteArrayOf(128.toByte() or takenBytesLength.toByte()))
