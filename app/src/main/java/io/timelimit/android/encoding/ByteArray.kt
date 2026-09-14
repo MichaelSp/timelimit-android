@@ -30,11 +30,11 @@ fun ByteArray.parseDerInt(): Int {
     var result: UInt = 0.toUInt()
 
     if (isNegative) repeat(targetSize - size) {
-        result = result * 256.toUInt() + 256.toUInt()
+        result = result * 256.toUInt() + 255.toUInt()
     }
 
     for (byte in this) {
-        result = result * 256.toUInt() + byte.toUInt()
+        result = result * 256.toUInt() + byte.toUByte()
     }
 
     return result.toInt()
@@ -54,11 +54,11 @@ fun ByteArray.parseDerLong(): Long {
     var result: ULong = 0.toULong()
 
     if (isNegative) repeat(targetSize - size) {
-        result = result * 256.toUInt() + 256.toUInt()
+        result = result * 256.toUInt() + 255.toUInt()
     }
 
     for (byte in this) {
-        result = result * 256.toUInt() + byte.toUInt()
+        result = result * 256.toUInt() + byte.toUByte()
     }
 
     return result.toLong()
