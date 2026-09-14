@@ -1,5 +1,5 @@
 /*
- * TimeLimit Copyright <C> 2019 Jonas Lochmann
+ * TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -19,8 +19,10 @@ import io.timelimit.android.data.model.App
 import io.timelimit.android.data.model.AppRecommendation
 
 object DummyApps {
+    private const val DEVICE_ID = "dummy1"
+
     val taskmanagerLocalApp = App(
-            deviceId = "",
+            deviceId = DEVICE_ID,
             packageName = "com.demo.taskkiller",
             title = "Task-Killer",
             isLaunchable = true,
@@ -28,7 +30,7 @@ object DummyApps {
     )
 
     val launcherLocalApp = App(
-            deviceId = "",
+            deviceId = DEVICE_ID,
             packageName = "com.demo.home",
             title = "Launcher",
             isLaunchable = true,
@@ -36,7 +38,7 @@ object DummyApps {
     )
 
     val messagingLocalApp = App(
-            deviceId = "",
+            deviceId = DEVICE_ID,
             packageName = "com.demo.messaging",
             title = "Messaging",
             isLaunchable = true,
@@ -44,7 +46,7 @@ object DummyApps {
     )
 
     val gameLocalApp = App(
-            deviceId = "",
+            deviceId = DEVICE_ID,
             packageName = "com.demo.game",
             title = "Game",
             isLaunchable = true,
