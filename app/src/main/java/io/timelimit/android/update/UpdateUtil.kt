@@ -1,5 +1,5 @@
 /*
- * TimeLimit Copyright <C> 2019 - 2022 Jonas Lochmann
+ * TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -20,6 +20,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import io.timelimit.android.BuildConfig
 import io.timelimit.android.R
@@ -66,7 +67,7 @@ object UpdateUtil {
 
         Threads.database.execute { database.config().setUpdateStatus(status) }
 
-        return if (status.versionCode > BuildConfig.VERSION_CODE) {
+        return if (status.versionCode > BuildConfig.VERSION_CODE && Build.VERSION.SDK_INT >= status.minSdk) {
             if (enableNotifications) {
                 notifyAboutUpdate(context)
             }

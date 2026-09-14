@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  TimeLimit Copyright <C> 2019 - 2020 Jonas Lochmann
+  TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
   This program is free software: you can redistribute it and/or modify
   it under the terms of the GNU General Public License as published by
   the Free Software Foundation version 3 of the License.
@@ -84,8 +84,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
+            <TextView
+                android:visibility="@{status == Status.OsNotSupported ? View.VISIBLE : View.GONE}"
+                android:textAppearance="?android:textAppearanceMedium"
+                android:text="@string/update_os_not_supported"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
             <Button
-                android:visibility="@{status == Status.NothingAvailable ? View.VISIBLE : View.GONE}"
+                android:visibility="@{status == Status.NothingAvailable || status == Status.OsNotSupported ? View.VISIBLE : View.GONE}"
                 android:onClick="@{() -> handlers.check()}"
                 android:layout_gravity="end"
                 style="?materialButtonOutlinedStyle"

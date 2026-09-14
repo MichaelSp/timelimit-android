@@ -1652,6 +1652,7 @@
     </string>
     <string name="update_downloading">Update wird heruntergeladen</string>
     <string name="update_unavailable">Momentan ist kein Update verfügbar</string>
+    <string name="update_os_not_supported">Es gibt ein Update, aber Ihre Android-Version ist nicht damit kompatibel</string>
     <string name="update_available">TimeLimit %s ist verfügbar. Änderungen:\n%s</string>
     <string name="update_available_download">Aktualisieren</string>
     <string name="update_privacy">TimeLimit kann automatisch nach Updates suchen. Dafür

@@ -1,5 +1,5 @@
 /*
- * TimeLimit Copyright <C> 2019 - 2020 Jonas Lochmann
+ * TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,12 +21,14 @@ import android.util.JsonReader
 import android.util.JsonWriter
 
 data class UpdateStatus(
-        val versionCode: Int, val versionName: String, val url: String, val sha512: String,
-        val changelogDe: String?, val changelogDefault: String
+    val versionCode: Int, val versionName: String, val minSdk: Int,
+    val url: String, val sha512: String,
+    val changelogDe: String?, val changelogDefault: String
 ) {
     companion object {
         private const val VERSION_CODE = "versionCode"
         private const val VERSION_NAME = "versionName"
+        private const val MIN_SDK = "minSdk"
         private const val URL = "url"
         private const val SHA512 = "sha512"
         private const val CHANGELOG = "changelog"
@@ -36,6 +38,7 @@ data class UpdateStatus(
         fun parse(reader: JsonReader): UpdateStatus {
             var versionCode: Int? = null
             var versionName: String? = null
+            var minSdk: Int? = null
             var url: String? = null
             var sha512: String? = null
             var changelogDe: String? = null
@@ -46,6 +49,7 @@ data class UpdateStatus(
                 when (reader.nextName()) {
                     VERSION_CODE -> versionCode = reader.nextInt()
                     VERSION_NAME -> versionName = reader.nextString()
+                    MIN_SDK -> minSdk = reader.nextInt()
                     URL -> url = reader.nextString()
                     SHA512 -> sha512 = reader.nextString()
                     CHANGELOG -> {
@@ -67,6 +71,7 @@ data class UpdateStatus(
             return UpdateStatus(
                     versionCode = versionCode!!,
                     versionName = versionName!!,
+                    minSdk = minSdk!!,
                     url = url!!,
                     sha512 = sha512!!,
                     changelogDe = changelogDe,
@@ -80,6 +85,7 @@ data class UpdateStatus(
 
         writer.name(VERSION_CODE).value(versionCode)
         writer.name(VERSION_NAME).value(versionName)
+        writer.name(MIN_SDK).value(minSdk)
         writer.name(URL).value(url)
         writer.name(SHA512).value(sha512)
 

@@ -1,5 +1,5 @@
 /*
- * TimeLimit Copyright <C> 2019 - 2023 Jonas Lochmann
+ * TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -16,6 +16,7 @@
 
 package io.timelimit.android.ui.update
 
+import android.os.Build
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
@@ -45,9 +46,13 @@ object UpdateView {
             }.observe(lifecycleOwner, Observer { (enabled, status) ->
                 if (enabled) {
                     if (status != null && status.versionCode > BuildConfig.VERSION_CODE) {
-                        view.status = Status.UpdateAvailable
-                        view.newVersion = status.versionName
-                        view.changelog = status.getChangelog(view.root.context)
+                        if (Build.VERSION.SDK_INT >= status.minSdk) {
+                            view.status = Status.UpdateAvailable
+                            view.newVersion = status.versionName
+                            view.changelog = status.getChangelog(view.root.context)
+                        } else {
+                            view.status = Status.OsNotSupported
+                        }
                     } else {
                         view.status = Status.NothingAvailable
                     }
@@ -82,6 +87,7 @@ object UpdateView {
         Unsupported,
         Disabled,
         NothingAvailable,
+        OsNotSupported,
         UpdateAvailable
     }
 
