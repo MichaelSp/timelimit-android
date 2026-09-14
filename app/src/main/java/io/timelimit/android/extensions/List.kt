@@ -1,5 +1,5 @@
 /*
- * TimeLimit Copyright <C> 2019 - 2020 Jonas Lochmann
+ * TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -26,4 +26,15 @@ fun <T> List<T>.takeDistributedElements(max: Int): List<T> {
             if (index > 0 && result.size * this.size / index < max) result.add(item)
         }
     }
+}
+
+fun <T> Iterable<T>.countWhile(predicate: (T) -> Boolean): Int {
+    var result = 0
+
+    for (item in this) {
+        if (predicate(item)) result += 1
+        else break
+    }
+
+    return result
 }
