@@ -25,6 +25,7 @@ import io.timelimit.android.coroutines.runAsyncExpectForever
 import io.timelimit.android.data.model.ExperimentalFlags
 import io.timelimit.android.data.model.UserType
 import io.timelimit.android.livedata.*
+import io.timelimit.android.sync.SyncUtil
 import io.timelimit.android.sync.websocket.networkstatus.NetworkStatus
 import io.timelimit.android.sync.websocket.WebsocketClient
 import io.timelimit.android.sync.websocket.WebsocketClientCreator
@@ -137,7 +138,7 @@ class WebsocketClientLogic(
                                         Log.d(LOG_TAG, "request important sync because websocket connection was established")
                                     }
 
-                                    appLogic.syncUtil.requestImportantSync()
+                                    appLogic.syncUtil.requestSync(SyncUtil.SyncRequest.Priority.Important)
                                 }
 
                                 override fun onSyncRequestedByServer(important: Boolean) {
@@ -150,11 +151,10 @@ class WebsocketClientLogic(
                                         Log.d(LOG_TAG, "request sync because the server did it")
                                     }
 
-                                    if (important) {
-                                        appLogic.syncUtil.requestImportantSync()
-                                    } else {
-                                        appLogic.syncUtil.requestUnimportantSync()
-                                    }
+                                    appLogic.syncUtil.requestSync(
+                                        if (important) SyncUtil.SyncRequest.Priority.Important
+                                        else SyncUtil.SyncRequest.Priority.Unimportant
+                                    )
 
                                     runAsync {
                                         val showNotification = appLogic.database.config().isExperimentalFlagsSetAsync(

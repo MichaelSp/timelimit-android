@@ -1,5 +1,5 @@
 /*
- * TimeLimit Copyright <C> 2019 - 2020 Jonas Lochmann
+ * TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -35,6 +35,7 @@ import io.timelimit.android.date.getMinuteOfWeek
 import io.timelimit.android.extensions.MinuteOfDay
 import io.timelimit.android.extensions.showSafe
 import io.timelimit.android.logic.RealTime
+import io.timelimit.android.sync.SyncUtil
 import io.timelimit.android.sync.actions.AddUsedTimeActionItem
 import io.timelimit.android.sync.actions.AddUsedTimeActionItemAdditionalCountingSlot
 import io.timelimit.android.sync.actions.AddUsedTimeActionVersion2
@@ -148,7 +149,7 @@ class AddUsedTimeDialogFragment: BottomSheetDialogFragment() {
                                     ignoreIfDeviceIsNotConfigured = true
                             )
 
-                            logic.syncUtil.requestImportantSync(enqueueIfOffline = true)
+                            logic.syncUtil.requestSync(SyncUtil.SyncRequest.Priority.ImportantEnqueueForOffline)
 
                             Toast.makeText(
                                     savedContext,

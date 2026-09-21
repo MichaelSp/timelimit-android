@@ -175,7 +175,7 @@ object ApplyActionUtil {
                                                 }.toString()
                                         )
 
-                                        syncUtil.requestVeryUnimportantSync()
+                                        syncUtil.requestSync(SyncUtil.SyncRequest.Priority.VeryUnimportant)
 
                                         return@runInTransaction ActionExecutionInfo.Enqueued(previousAction.sequenceNumber)
                                     }
@@ -187,13 +187,13 @@ object ApplyActionUtil {
                     val sequenceNumber = addAppLogicActionToDatabaseSync(action, database)
 
                     if (action is AddUsedTimeActionVersion2) {
-                        syncUtil.requestVeryUnimportantSync()
+                        syncUtil.requestSync(SyncUtil.SyncRequest.Priority.VeryUnimportant)
                     } else {
                         if (BuildConfig.DEBUG) {
                             Log.d(LOG_TAG, "request important sync due to dispatched app logic action")
                         }
 
-                        syncUtil.requestImportantSync()
+                        syncUtil.requestSync(SyncUtil.SyncRequest.Priority.Important)
                     }
 
                     return@runInTransaction ActionExecutionInfo.Enqueued(sequenceNumber)
@@ -365,7 +365,7 @@ object ApplyActionUtil {
                         Log.d(LOG_TAG, "request important sync due to dispatched parent action")
                     }
 
-                    syncUtil.requestImportantSync(enqueueIfOffline = true)
+                    syncUtil.requestSync(SyncUtil.SyncRequest.Priority.ImportantEnqueueForOffline)
                 }
             }
         }
@@ -412,7 +412,7 @@ object ApplyActionUtil {
                         Log.d(LOG_TAG, "request important sync due to dispatched child action")
                     }
 
-                    syncUtil.requestImportantSync(enqueueIfOffline = true)
+                    syncUtil.requestSync(SyncUtil.SyncRequest.Priority.ImportantEnqueueForOffline)
                 }
             }
         }

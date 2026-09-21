@@ -17,8 +17,8 @@ package io.timelimit.android.sync
 
 import android.util.Log
 import android.widget.Toast
-import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.asFlow
 import io.timelimit.android.BuildConfig
 import io.timelimit.android.R
 import io.timelimit.android.async.Threads
@@ -35,7 +35,13 @@ import io.timelimit.android.sync.network.api.UnauthorizedHttpError
 import io.timelimit.android.ui.IsAppInForeground
 import io.timelimit.android.work.SyncInBackgroundWorker
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -48,6 +54,15 @@ class SyncUtil (private val logic: AppLogic) {
         private val appVersion = BuildConfig.VERSION_CODE.toString()
     }
 
+    object SyncRequest {
+        enum class Priority(val level: Int) {
+            VeryUnimportant(0),
+            Unimportant(1),
+            Important(2),
+            ImportantEnqueueForOffline(3),
+        }
+    }
+
     private val upload = UploadActionsUtil(
             database = logic.database,
             syncConflictHandler = {
@@ -55,42 +70,19 @@ class SyncUtil (private val logic: AppLogic) {
             }
     )
 
-    private val importantSyncRequested = MutableLiveData<Boolean>().apply { value = false }
-    private val unimportantSyncRequested = MutableLiveData<Boolean>().apply { value = false }
-    private val veryUnimportantSyncRequested = MutableLiveData<Boolean>().apply { value = false }
-
-    val isNormalSyncRequested = importantSyncRequested.or(unimportantSyncRequested)
-    val isVeryUnimportantSyncRequested = veryUnimportantSyncRequested.castDown()
+    private val syncRequestInternal = MutableStateFlow<SyncRequest.Priority?>(null)
+    val syncRequest: StateFlow<SyncRequest.Priority?> = syncRequestInternal
 
     private val lastSync = MutableLiveData<Long>().apply { value = 0 }
-    private val isSyncingLock = Mutex()
-    private val lastSyncLongAgo = object: LiveData<Boolean>() {
-        private val setToTrueRunnable = Runnable {
-            value = true
-        }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val lastSyncLongAgo = lastSync.asFlow().transformLatest { _ ->
+        emit(false)
 
-        init {
-            value = true
+        logic.timeApi.sleep(1000 * 60 * 10) // 10 minutes
 
-            lastSync.ignoreUnchanged().observeForever {
-                _ ->
-
-                logic.timeApi.cancelScheduledAction(setToTrueRunnable)
-                logic.timeApi.runDelayed(setToTrueRunnable, 1000 * 60 * 10) // 10 minutes
-
-                value = false
-            }
-        }
+        emit(true)
     }
-
-    private val shouldSyncBase = logic.isConnected.and(logic.enable)
-    private val shouldSyncImportant = importantSyncRequested
-    private val shouldSyncUnimportant = unimportantSyncRequested.and(IsAppInForeground.isRunning)
-    private val shouldSyncVeryUnimportant = veryUnimportantSyncRequested.and(lastSyncLongAgo)
-
-    private val shouldSync = shouldSyncBase.and(
-            shouldSyncImportant.or(shouldSyncUnimportant).or(shouldSyncVeryUnimportant)
-    )
+    private val isSyncingLock = Mutex()
 
     private val lastSyncExceptionInternal = MutableLiveData<Exception?>().apply { postValue(null) }
     val lastSyncException = lastSyncExceptionInternal.castDown()
@@ -124,10 +116,8 @@ class SyncUtil (private val logic: AppLogic) {
 
                 overloadProtectionBucket.consume()
 
-                shouldSync.waitUntilValueMatches { it == true }
-                importantSyncRequested.value = false
-                unimportantSyncRequested.value = false
-                veryUnimportantSyncRequested.value = false
+                // this will keep the request if it is upgraded while executing this line
+                syncRequestInternal.compareAndSet(waitUntilSyncRequestMatches(), null)
 
                 try {
                     if (BuildConfig.DEBUG) {
@@ -156,49 +146,71 @@ class SyncUtil (private val logic: AppLogic) {
                         Log.w(LOG_TAG, "sync failed", ex)
                     }
 
-                    importantSyncRequested.value = true
+                    requestSync(SyncRequest.Priority.Important)
                     logic.timeApi.sleep(10 * 1000 + random.nextInt(5 * 1000).toLong())
                 }
             }
         }
     }
 
-    fun requestImportantSync(enqueueIfOffline: Boolean = false) {
+    fun requestSync(priority: SyncRequest.Priority) {
         if (BuildConfig.DEBUG) {
-            Log.d(LOG_TAG, "request important sync")
+            Log.d(LOG_TAG, "request sync with priority ${priority.level}")
         }
 
-        importantSyncRequested.postValue(true)
+        while (true) {
+            val oldRequest = syncRequestInternal.value
 
-        if (enqueueIfOffline) {
-            SyncInBackgroundWorker.enqueueDelayed(logic.context)
+            if (oldRequest != null && oldRequest.level >= priority.level) break
+
+            if (!syncRequestInternal.compareAndSet(oldRequest, priority)) continue
+
+            if (priority.level >= SyncRequest.Priority.ImportantEnqueueForOffline.level) {
+                SyncInBackgroundWorker.enqueueDelayed(logic.context)
+            }
         }
     }
 
-    fun requestUnimportantSync() {
-        if (BuildConfig.DEBUG) {
-            Log.d(LOG_TAG, "request unimportant sync")
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun waitUntilSyncRequestMatches(): SyncRequest.Priority {
+        val baseConditionApplies = logic.isConnected.asFlow().combine(logic.enable.asFlow()) { a, b ->
+            a && b
         }
 
-        unimportantSyncRequested.postValue(true)
+        return syncRequestInternal.transformLatest { request ->
+            when (request) {
+                null -> {/* trigger never */}
+                SyncRequest.Priority.VeryUnimportant -> {
+                    baseConditionApplies.combine(lastSyncLongAgo) { a, b ->
+                        a && b
+                    }.first { it }
+
+                    emit(request)
+                }
+                SyncRequest.Priority.Unimportant -> {
+                    baseConditionApplies.combine(IsAppInForeground.isRunning.asFlow()) { a, b ->
+                        a && b
+                    }.first { it }
+
+                    emit(request)
+                }
+                SyncRequest.Priority.Important, SyncRequest.Priority.ImportantEnqueueForOffline -> {
+                    baseConditionApplies.first { it }
+
+                    emit(request)
+                }
+            }
+        }.first()
     }
 
     suspend fun requestImportantSyncAndWait() {
         withContext (Dispatchers.Main) {
             val currentLastSync = lastSync.value
 
-            importantSyncRequested.value = true
+            requestSync(SyncRequest.Priority.Important)
 
             lastSync.waitUntilValueMatches { it != currentLastSync }
         }
-    }
-
-    fun requestVeryUnimportantSync() {
-        if (BuildConfig.DEBUG) {
-            Log.d(LOG_TAG, "request very unimportant sync")
-        }
-
-        veryUnimportantSyncRequested.postValue(true)
     }
 
     suspend fun doSync() {
@@ -284,7 +296,7 @@ class SyncUtil (private val logic: AppLogic) {
                 Log.d(LOG_TAG, "request next sync")
             }
 
-            requestImportantSync()
+            requestSync(SyncRequest.Priority.Important)
         }
     }
 

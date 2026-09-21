@@ -178,7 +178,7 @@ object CryptoAppListSync {
                     ))
                 }
 
-                syncUtil.requestImportantSync()
+                syncUtil.requestSync(SyncUtil.SyncRequest.Priority.Important)
             } else {
                 val diffEncrypted =
                     run {
@@ -215,7 +215,7 @@ object CryptoAppListSync {
                     ))
                 }
 
-                syncUtil.requestImportantSync()
+                syncUtil.requestSync(SyncUtil.SyncRequest.Priority.Important)
             }
         }
     }
