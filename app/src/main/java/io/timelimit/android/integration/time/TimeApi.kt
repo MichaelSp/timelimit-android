@@ -1,5 +1,5 @@
 /*
- * TimeLimit Copyright <C> 2019 Jonas Lochmann
+ * TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -15,9 +15,9 @@
  */
 package io.timelimit.android.integration.time
 
+import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.*
 import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
 
 abstract class TimeApi {
     // normal clock - can be modified by the user at any time
@@ -28,10 +28,12 @@ abstract class TimeApi {
     abstract fun runDelayed(runnable: Runnable, delayInMillis: Long)
     abstract fun runDelayedByUptime(runnable: Runnable, delayInMillis: Long)
     abstract fun cancelScheduledAction(runnable: Runnable)
-    suspend fun sleep(timeInMillis: Long) = suspendCoroutine<Void?> {
-        runDelayed(Runnable {
-            it.resume(null)
-        }, timeInMillis)
+    suspend fun sleep(timeInMillis: Long) = suspendCancellableCoroutine<Void?> { continuation ->
+        val runnable = Runnable { continuation.resume(null) }
+
+        runDelayed(runnable, timeInMillis)
+
+        continuation.invokeOnCancellation { cancelScheduledAction(runnable) }
     }
     abstract fun getSystemTimeZone(): TimeZone
 }
