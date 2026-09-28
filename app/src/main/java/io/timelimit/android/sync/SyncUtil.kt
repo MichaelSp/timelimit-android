@@ -150,13 +150,15 @@ class SyncUtil (private val logic: AppLogic) {
                 overloadProtectionBucket.consume()
 
                 // this will keep the request if it is upgraded while executing this line
-                syncRequestInternal.compareAndSet(waitUntilSyncRequestMatches(), null)
+                val reason = waitUntilSyncRequestMatches().also {
+                    syncRequestInternal.compareAndSet(it, null)
+                }
 
                 syncEvents.emit(SyncEvent.SyncStarted)
 
                 try {
                     if (BuildConfig.DEBUG) {
-                        Log.d(LOG_TAG, "do sync now")
+                        Log.d(LOG_TAG, "do sync now for priority $reason")
                     }
 
                     doSync()
@@ -187,7 +189,7 @@ class SyncUtil (private val logic: AppLogic) {
 
     fun requestSync(priority: SyncRequest.Priority) {
         if (BuildConfig.DEBUG) {
-            Log.d(LOG_TAG, "request sync with priority ${priority.level}")
+            Log.d(LOG_TAG, "request sync with priority $priority")
         }
 
         while (true) {
