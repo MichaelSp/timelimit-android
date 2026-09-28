@@ -35,17 +35,19 @@ import io.timelimit.android.sync.network.ServerPing
 import io.timelimit.android.sync.network.api.UnauthorizedHttpError
 import io.timelimit.android.ui.IsAppInForeground
 import io.timelimit.android.work.SyncInBackgroundWorker
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import java.util.*
 
 class SyncUtil (private val logic: AppLogic) {
@@ -214,12 +216,15 @@ class SyncUtil (private val logic: AppLogic) {
     }
 
     suspend fun requestImportantSyncAndWait() {
-        withContext (Dispatchers.Main) {
-            val currentLastSync = lastSync.value
+        coroutineScope {
+            launch(start = CoroutineStart.ATOMIC) {
+                syncEvents
+                    .dropWhile { it !is SyncEvent.SyncStarted }
+                    .dropWhile { it !is SyncEvent.SyncSucceeded }
+                    .first()
+            }
 
             requestSync(SyncRequest.Priority.Important)
-
-            lastSync.waitUntilValueMatches { it != currentLastSync }
         }
     }
 
