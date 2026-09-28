@@ -24,6 +24,7 @@ import io.timelimit.android.R
 import io.timelimit.android.async.Threads
 import io.timelimit.android.coroutines.executeAndWait
 import io.timelimit.android.coroutines.runAsync
+import io.timelimit.android.flow.SynchronousBroadcastFlow
 import io.timelimit.android.livedata.*
 import io.timelimit.android.logic.AppLogic
 import io.timelimit.android.logic.ServerLogic
@@ -63,6 +64,12 @@ class SyncUtil (private val logic: AppLogic) {
         }
     }
 
+    sealed class SyncEvent {
+        object SyncStarted: SyncEvent()
+        object SyncSucceeded: SyncEvent()
+    }
+
+    private val syncEvents = SynchronousBroadcastFlow<SyncEvent>()
     private val upload = UploadActionsUtil(
             database = logic.database,
             syncConflictHandler = {
@@ -119,6 +126,8 @@ class SyncUtil (private val logic: AppLogic) {
                 // this will keep the request if it is upgraded while executing this line
                 syncRequestInternal.compareAndSet(waitUntilSyncRequestMatches(), null)
 
+                syncEvents.emit(SyncEvent.SyncStarted)
+
                 try {
                     if (BuildConfig.DEBUG) {
                         Log.d(LOG_TAG, "do sync now")
@@ -131,6 +140,7 @@ class SyncUtil (private val logic: AppLogic) {
                     }
 
                     lastSync.value = logic.timeApi.getCurrentUptimeInMillis()
+                    syncEvents.emit(SyncEvent.SyncSucceeded)
 
                     SyncInBackgroundWorker.deschedule(logic.context)
                     lastSyncExceptionInternal.postValue(null)
