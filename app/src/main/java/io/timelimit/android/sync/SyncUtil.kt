@@ -150,8 +150,6 @@ class SyncUtil (private val logic: AppLogic) {
                     // wait 2.5 seconds before the next sync but permit bursts
                     burstLimitTokenBucket.consume()
                 } catch (ex: Exception) {
-                    // wait 10 to 15 seconds before retrying
-
                     lastSyncExceptionInternal.postValue(ex)
 
                     if (BuildConfig.DEBUG) {
@@ -159,6 +157,8 @@ class SyncUtil (private val logic: AppLogic) {
                     }
 
                     requestSync(SyncRequest.Priority.Important)
+
+                    // wait 10 to 15 seconds before retrying
                     logic.timeApi.sleep(10 * 1000 + random.nextInt(5 * 1000).toLong())
                 }
             }
