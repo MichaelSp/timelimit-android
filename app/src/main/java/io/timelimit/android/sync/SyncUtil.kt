@@ -17,7 +17,6 @@ package io.timelimit.android.sync
 
 import android.util.Log
 import android.widget.Toast
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.asFlow
 import io.timelimit.android.BuildConfig
 import io.timelimit.android.R
@@ -25,6 +24,7 @@ import io.timelimit.android.async.Threads
 import io.timelimit.android.coroutines.executeAndWait
 import io.timelimit.android.coroutines.runAsync
 import io.timelimit.android.flow.SynchronousBroadcastFlow
+import io.timelimit.android.flow.confirmedChannelFlow
 import io.timelimit.android.flow.toPersistentStateFlow
 import io.timelimit.android.livedata.*
 import io.timelimit.android.logic.AppLogic
@@ -39,6 +39,8 @@ import io.timelimit.android.work.SyncInBackgroundWorker
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -85,22 +87,38 @@ class SyncUtil (private val logic: AppLogic) {
 
     private val syncRequestInternal = MutableStateFlow<SyncRequest.Priority?>(null)
     val syncRequest: StateFlow<SyncRequest.Priority?> = syncRequestInternal
-
-    private val lastSync = MutableLiveData<Long>().apply { value = 0 }
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val lastSyncLongAgo = lastSync.asFlow().transformLatest { _ ->
-        emit(false)
-
-        logic.timeApi.sleep(1000 * 60 * 10) // 10 minutes
-
-        emit(true)
-    }
     private val isSyncingLock = Mutex()
     @OptIn(DelicateCoroutinesApi::class)
     val lastSyncException = syncEvents.transform { event ->
         if (event is SyncEvent.SyncSucceeded) emit(null)
         else if (event is SyncEvent.SyncFailed) emit(event.exception)
     }.toPersistentStateFlow(null)
+    @OptIn(DelicateCoroutinesApi::class)
+    val lastSyncLongAgo = confirmedChannelFlow {
+        var lastTask: Job? = null
+
+        suspend fun restartTimer() {
+            deliver(false)
+
+            lastTask?.cancelAndJoin()
+
+            lastTask = launch {
+                logic.timeApi.sleep(1000 * 60 * 10) // 10 minutes
+
+                deliver(true)
+            }
+        }
+
+        try {
+            restartTimer()
+
+            syncEvents.collect { syncEvent ->
+                if (syncEvent is SyncEvent.SyncSucceeded) restartTimer()
+            }
+        } finally {
+            lastTask?.cancelAndJoin()
+        }
+    }.toPersistentStateFlow(false)
     val isSyncing = liveDataFromFunction (pollInterval = 100) { isSyncingLock.isLocked }
 
     init {
@@ -146,8 +164,6 @@ class SyncUtil (private val logic: AppLogic) {
                     if (BuildConfig.DEBUG) {
                         Log.d(LOG_TAG, "sync done - force pause")
                     }
-
-                    lastSync.value = logic.timeApi.getCurrentUptimeInMillis()
 
                     SyncInBackgroundWorker.deschedule(logic.context)
 
