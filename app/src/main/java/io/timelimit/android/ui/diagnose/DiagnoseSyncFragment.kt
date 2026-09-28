@@ -24,6 +24,7 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
+import androidx.lifecycle.asLiveData
 import androidx.lifecycle.map
 import androidx.lifecycle.switchMap
 import androidx.paging.LivePagedListBuilder
@@ -70,7 +71,7 @@ class DiagnoseSyncFragment : Fragment(), FragmentWithCustomTitle {
         }
 
         sync.isSyncing.switchMap { a ->
-            sync.lastSyncException.map { b -> a to b }
+            sync.lastSyncException.asLiveData().map { b -> a to b }
         }.observe(this, Observer { (isSyncing, lastSyncException) ->
             binding.hadSyncException = lastSyncException != null
 

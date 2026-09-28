@@ -25,6 +25,7 @@ import io.timelimit.android.async.Threads
 import io.timelimit.android.coroutines.executeAndWait
 import io.timelimit.android.coroutines.runAsync
 import io.timelimit.android.flow.SynchronousBroadcastFlow
+import io.timelimit.android.flow.toPersistentStateFlow
 import io.timelimit.android.livedata.*
 import io.timelimit.android.logic.AppLogic
 import io.timelimit.android.logic.ServerLogic
@@ -36,6 +37,7 @@ import io.timelimit.android.sync.network.api.UnauthorizedHttpError
 import io.timelimit.android.ui.IsAppInForeground
 import io.timelimit.android.work.SyncInBackgroundWorker
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -44,6 +46,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -68,6 +71,7 @@ class SyncUtil (private val logic: AppLogic) {
 
     sealed class SyncEvent {
         object SyncStarted: SyncEvent()
+        class SyncFailed(val exception: Exception): SyncEvent()
         object SyncSucceeded: SyncEvent()
     }
 
@@ -92,9 +96,11 @@ class SyncUtil (private val logic: AppLogic) {
         emit(true)
     }
     private val isSyncingLock = Mutex()
-
-    private val lastSyncExceptionInternal = MutableLiveData<Exception?>().apply { postValue(null) }
-    val lastSyncException = lastSyncExceptionInternal.castDown()
+    @OptIn(DelicateCoroutinesApi::class)
+    val lastSyncException = syncEvents.transform { event ->
+        if (event is SyncEvent.SyncSucceeded) emit(null)
+        else if (event is SyncEvent.SyncFailed) emit(event.exception)
+    }.toPersistentStateFlow(null)
     val isSyncing = liveDataFromFunction (pollInterval = 100) { isSyncingLock.isLocked }
 
     init {
@@ -142,16 +148,14 @@ class SyncUtil (private val logic: AppLogic) {
                     }
 
                     lastSync.value = logic.timeApi.getCurrentUptimeInMillis()
-                    syncEvents.emit(SyncEvent.SyncSucceeded)
 
                     SyncInBackgroundWorker.deschedule(logic.context)
-                    lastSyncExceptionInternal.postValue(null)
+
+                    syncEvents.emit(SyncEvent.SyncSucceeded)
 
                     // wait 2.5 seconds before the next sync but permit bursts
                     burstLimitTokenBucket.consume()
                 } catch (ex: Exception) {
-                    lastSyncExceptionInternal.postValue(ex)
-
                     if (BuildConfig.DEBUG) {
                         Log.w(LOG_TAG, "sync failed", ex)
                     }
