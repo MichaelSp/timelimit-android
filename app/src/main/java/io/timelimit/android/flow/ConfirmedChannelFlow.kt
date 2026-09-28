@@ -15,6 +15,8 @@
  */
 package io.timelimit.android.flow
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -23,19 +25,20 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlin.coroutines.CoroutineContext
 
 fun <T> confirmedChannelFlow(block: suspend ConfirmedChannelFlowProducer<T>.() -> Unit) = flow {
     val job = Job()
-    val sendMutex = Mutex()
-    val channel = Channel<T>(1, onUndeliveredElement = { sendMutex.unlock() })
+    val channel = Channel<Pair<T, CompletableDeferred<Unit>>>(
+        1,
+        onUndeliveredElement = { it.second.completeExceptionally(CancellationException()) }
+    )
 
     val producer = object: ConfirmedChannelFlowProducer<T> {
         override suspend fun deliver(value: T) {
-            sendMutex.lock()
-
-            channel.send(value)
+            CompletableDeferred<Unit>().also { deferred ->
+                channel.send(Pair(value, deferred))
+            }.join()
         }
 
         override val coroutineContext: CoroutineContext
@@ -53,9 +56,9 @@ fun <T> confirmedChannelFlow(block: suspend ConfirmedChannelFlowProducer<T>.() -
     try {
         channel.consumeEach { item ->
             try {
-                emit(item)
+                emit(item.first)
             } finally {
-                sendMutex.unlock()
+                item.second.complete(Unit)
             }
         }
     } finally {
