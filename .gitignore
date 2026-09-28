@@ -11,3 +11,4 @@
 .externalNativeBuild
 .idea
 .kotlin
+app/noGoogleApiDirectVersionProductionServer/
