@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.Info
 import io.timelimit.android.R
 import io.timelimit.android.integration.platform.BatteryStatus
 import io.timelimit.android.ui.diagnose.DiagnoseClockScreenContent
+import io.timelimit.android.ui.diagnose.DiagnoseConnectionScreenContent
 import io.timelimit.android.ui.diagnose.exception.ErrorDialog
 import io.timelimit.android.ui.manage.device.manage.permission.PermissionScreenContent
 import io.timelimit.android.ui.model.account.AccountDeletion
@@ -330,6 +331,15 @@ sealed class Screen(
         override val backStack: List<BackStackItem>
     ): Screen(state), ScreenWithTitle, ScreenWithBackStack {
         override val title = Title.StringResource(R.string.diagnose_clock_title)
+    }
+
+    class DiagnoseConnectionScreen(
+        state: State.About.DiagnoseScreen.Connection,
+        val content: DiagnoseConnectionScreenContent,
+        override val backStack: List<BackStackItem>,
+        override val snackbarHostState: SnackbarHostState
+    ): Screen(state), ScreenWithTitle, ScreenWithBackStack, ScreenWithSnackbar {
+        override val title = Title.StringResource(R.string.diagnose_connection_title)
     }
 }
 

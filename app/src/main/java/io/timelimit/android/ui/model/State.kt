@@ -130,7 +130,9 @@ sealed class State (val previous: State?): Serializable {
 
             class Battery(previous: Main): Sub(previous, Fragment::class.java, R.id.fragment_diagnose_battery)
             class Clock(previous: Main): Sub(previous, Fragment::class.java, R.id.fragment_diagnose_clock)
-            class Connection(previous: Main): Sub(previous, DiagnoseConnectionFragment::class.java, R.id.fragment_diagnose_connection)
+            class Connection(previous: Main, val exceptionDialogContent: String? = null): Sub(previous, Fragment::class.java, R.id.fragment_diagnose_connection) {
+                fun copy(exceptionDialogContent: String?) = Connection(previous as Main, exceptionDialogContent)
+            }
             class ExperimentalFlags(previous: Main): Sub(previous, DiagnoseExperimentalFlagFragment::class.java, R.id.fragment_diagnose_experimental_flag)
             class ExitReasons(previous: Main): Sub(previous, DiagnoseExitReasonFragment::class.java, R.id.fragment_diagnose_exit_reason)
             class Crypto(previous: Main): Sub(previous, DiagnoseCryptoFragment::class.java, R.id.fragment_diagnose_crypto)

@@ -15,6 +15,7 @@
  */
 package io.timelimit.android.ui.model.main
 
+import androidx.compose.material.SnackbarHostState
 import androidx.lifecycle.asFlow
 import androidx.lifecycle.map
 import io.timelimit.android.R
@@ -22,6 +23,9 @@ import io.timelimit.android.flow.Case
 import io.timelimit.android.flow.splitConflated
 import io.timelimit.android.logic.AppLogic
 import io.timelimit.android.ui.diagnose.DiagnoseClockScreenContent
+import io.timelimit.android.ui.diagnose.DiagnoseConnectionScreenContent
+import io.timelimit.android.ui.diagnose.exception.ErrorDialog
+import io.timelimit.android.ui.diagnose.exception.ExceptionUtil
 import io.timelimit.android.ui.model.BackStackItem
 import io.timelimit.android.ui.model.Screen
 import io.timelimit.android.ui.model.State
@@ -32,10 +36,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.launch
 import java.util.TimeZone
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 object AboutHandling {
@@ -47,6 +56,7 @@ object AboutHandling {
     ) = state.splitConflated(
         Case.simple { state -> handleDiagnoseBattery(logic, state, updateMethod(updateState)) },
         Case.simple { state -> handleDiagnoseClock(logic, state, updateMethod(updateState)) },
+        Case.simple { state -> handleDiagnoseConnection(logic, state, updateMethod(updateState), scope) },
         Case.simple { state -> handleLegacy(state, updateState, fragmentIds) },
     )
 
@@ -155,6 +165,81 @@ object AboutHandling {
             )
         }
     }
+
+    private fun handleDiagnoseConnection(
+        logic: AppLogic,
+        stateLive: Flow<State.About.DiagnoseScreen.Connection>,
+        updateState: ((State.About.DiagnoseScreen.Connection) -> State) -> Unit,
+        scope: CoroutineScope
+    ) = flow<Screen> {
+        val backStack = buildDiagnoseScreenBackStack(updateState)
+        val snackbarHostState = SnackbarHostState()
+
+        val systemConnectionStatusLive = logic.networkStatus.status.asFlow()
+
+        val isWebsocketConnectedLive = logic.isConnected.asFlow()
+
+        val networkIdLive = flow {
+            while (true) {
+                emit(logic.platformIntegration.getCurrentNetworkId())
+
+                delay(1.seconds)
+            }
+        }.distinctUntilChanged()
+
+        val isTestRequestRunningLive = MutableStateFlow(false)
+
+        var lastTestRequest: Job? = null
+
+        fun processTestRequest() {
+            if (isTestRequestRunningLive.compareAndSet(expect = false, update = true)) {
+                lastTestRequest?.cancel()
+
+                lastTestRequest = scope.launch {
+                    val exception = try {
+                        val pause = launch { delay(250.milliseconds) }
+
+                        logic.serverLogic.getServerConfigCoroutine().api.getTimeInMillis()
+
+                        pause.join()
+
+                        null
+                    } catch (ex: Exception) {
+                        ex
+                    } finally {
+                        isTestRequestRunningLive.value = false
+                    }
+
+                    if (exception == null) snackbarHostState.showSnackbar(logic.context.getString(R.string.diagnose_connection_check_toast_good))
+                    else updateState { it.copy(exceptionDialogContent = ExceptionUtil.formatInterpreted(logic.context, exception)) }
+                }
+            }
+        }
+
+        emitAll(combine(
+            stateLive, systemConnectionStatusLive, isWebsocketConnectedLive, isTestRequestRunningLive, networkIdLive
+        ) { state, systemStatus, isWebsocketConnected, isTestRequestRunning, networkId ->
+            val content = DiagnoseConnectionScreenContent(
+                systemStatus = systemStatus,
+                isWebsocketConnected = isWebsocketConnected,
+                testRequest = when (isTestRequestRunning) {
+                    true -> DiagnoseConnectionScreenContent.TestRequest.Running
+                    false -> DiagnoseConnectionScreenContent.TestRequest.Ready(::processTestRequest)
+                },
+                networkId = networkId,
+                errorDialog = state.exceptionDialogContent?.let { error ->
+                    ErrorDialog(error) { updateState { it.copy(exceptionDialogContent = null) } }
+                }
+            )
+
+            Screen.DiagnoseConnectionScreen(
+                state,
+                content,
+                backStack,
+                snackbarHostState
+            )
+        })
+   }
 
     private fun buildDiagnoseScreenBackStack(updateState: ((State.About.DiagnoseScreen.Sub) -> State) -> Unit) = listOf(
         BackStackItem(
