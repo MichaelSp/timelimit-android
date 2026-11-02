@@ -18,6 +18,7 @@ package io.timelimit.android.ui.diagnose.deviceowner
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -102,6 +103,35 @@ fun DeviceOwnerScreen(
                             overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.h6
                         )
+
+                        Row (verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                stringResource(
+                                    if (app.isAlwaysOnVpn) R.string.device_owner_is_aovpn
+                                    else R.string.device_owner_not_aovpn
+                                ),
+                                Modifier.weight(1f)
+                            )
+
+                            TextButton(
+                                content = {
+                                    Text(stringResource(R.string.device_owner_aovpn_unset).uppercase())
+                                },
+                                onClick = {
+                                    screen.actions.setAlwaysOnVpn(app.packageName, false)
+                                },
+                                enabled = app.isAlwaysOnVpn
+                            )
+
+                            TextButton(
+                                content = {
+                                    Text(stringResource(R.string.device_owner_aovpn_set).uppercase())
+                                },
+                                onClick = {
+                                    screen.actions.setAlwaysOnVpn(app.packageName, true)
+                                }
+                            )
+                        }
 
                         for (scope in screen.scopes) {
                             val enabled = app.scopes.contains(scope)

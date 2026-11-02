@@ -98,7 +98,8 @@ object DeviceOwnerHandling {
                 val packageName: String,
                 val title: String?,
                 val icon: Drawable?,
-                val scopes: Set<DeviceOwnerApi.DelegationScope>
+                val scopes: Set<DeviceOwnerApi.DelegationScope>,
+                val isAlwaysOnVpn: Boolean
             )
 
             sealed class Dialog
@@ -126,7 +127,8 @@ object DeviceOwnerHandling {
                 val addApp: (String) -> Unit,
                 val updateScopeEnabled: (String, DeviceOwnerApi.DelegationScope, Boolean) -> Unit,
                 val transferOwnership: (String) -> Unit,
-                val updateDialogSearch: (String) -> Unit
+                val updateDialogSearch: (String) -> Unit,
+                val setAlwaysOnVpn: (String, Boolean) -> Unit
             )
         }
     }
@@ -274,6 +276,28 @@ object DeviceOwnerHandling {
                     if (it.dialog is OwnerState.AppListDialog) it.copy(dialog = it.dialog.copy(filter = filter))
                     else it
                 }
+            },
+            setAlwaysOnVpn = { packageName, enable ->
+                launch {
+                    authentication.doParentAuthentication()?.let {
+                        val success = if (enable) {
+                            owner.setAlwaysOnVpnPackage(packageName)
+                        } else {
+                            owner.getAlwaysOnVpnPackage() == packageName && owner.setAlwaysOnVpnPackage(null)
+                        }
+
+                        if (success) {
+                            refreshSignal.send(Unit)
+
+                            snackbarHostState.showSnackbar(logic.context.getString(
+                                if (enable) R.string.device_owner_aovpn_set_toast
+                                else R.string.device_owner_aovpn_unset_toast
+                            ))
+                        } else {
+                            snackbarHostState.showSnackbar(logic.context.getString(R.string.error_general))
+                        }
+                    }
+                }
             }
         )
 
@@ -342,15 +366,19 @@ object DeviceOwnerHandling {
             }
         }
 
-        val mapLive = flow {
+        val mapAndVpnLive = flow {
             while (true) {
-                emit(integration.deviceOwner.getDelegations())
+                emit(Pair(
+                    integration.deviceOwner.getDelegations(),
+                    integration.deviceOwner.getAlwaysOnVpnPackage()
+                ))
                 refreshSignal.receive()
             }
         }
 
-        return mapLive.combine(manualAppsLive) { map, manualApps ->
-            val newApps = (map.keys - manualApps.toSet()).toList()
+        return mapAndVpnLive.combine(manualAppsLive) { (map, vpn), manualApps ->
+            val allSpecialApps: Set<String> = map.keys + setOfNotNull(vpn)
+            val newApps = (allSpecialApps - manualApps.toSet()).toList()
 
             extendManualApps(newApps)
 
@@ -363,7 +391,8 @@ object DeviceOwnerHandling {
                     packageName = packageName,
                     title = titleAndIcon?.first,
                     icon = titleAndIcon?.second,
-                    scopes = map[packageName]?.toSet() ?: emptySet()
+                    scopes = map[packageName]?.toSet() ?: emptySet(),
+                    isAlwaysOnVpn = packageName == vpn
                 )
             }
         }

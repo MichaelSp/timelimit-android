@@ -1817,6 +1817,12 @@
         Das wird zu einer Manipulationswarnung führen.
     </string>
     <string name="device_owner_transfer_confirm">Berechtigung übertragen</string>
+    <string name="device_owner_is_aovpn">ist ein Always-On-VPN</string>
+    <string name="device_owner_not_aovpn">ist kein Always-On-VPN</string>
+    <string name="device_owner_aovpn_set">an</string>
+    <string name="device_owner_aovpn_unset">aus</string>
+    <string name="device_owner_aovpn_set_toast">VPN aktiviert</string>
+    <string name="device_owner_aovpn_unset_toast">VPN deaktiviert</string>
 
     <string name="app_clicked_dialog_message">Tippen Sie zum Entfernen der App aus der Kategorie auf das Mülleimer-Symbol.
         Um die Kategorie zu wechseln, müssen Sie lange auf die App tippen.

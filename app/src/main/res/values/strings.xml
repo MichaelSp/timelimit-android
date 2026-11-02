@@ -1876,6 +1876,12 @@
         This will be interpreted as manipulation.
     </string>
     <string name="device_owner_transfer_confirm">Transfer permission</string>
+    <string name="device_owner_is_aovpn">is a Always-On-VPN</string>
+    <string name="device_owner_not_aovpn">is not a Always-On-VPN</string>
+    <string name="device_owner_aovpn_set">on</string>
+    <string name="device_owner_aovpn_unset">off</string>
+    <string name="device_owner_aovpn_set_toast">VPN enabled</string>
+    <string name="device_owner_aovpn_unset_toast">VPN disabled</string>
 
     <string name="app_clicked_dialog_message">Tap the trash icon to remove the App from the category.
         To move it to another category, hold the App item.
