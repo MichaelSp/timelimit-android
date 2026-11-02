@@ -23,7 +23,8 @@ import io.timelimit.android.integration.platform.SystemPermission
 data class PermissionScreenContent(
     val status: Status,
     val dialog: Dialog?,
-    val showDetails: (SystemPermission) -> Unit
+    val showDetails: (SystemPermission) -> Unit,
+    val postRenderHook: (() -> Unit)?
 ) {
     data class Status(
         val notificationAccess: NewPermissionStatus,

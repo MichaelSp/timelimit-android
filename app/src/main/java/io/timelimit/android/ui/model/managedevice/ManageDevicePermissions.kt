@@ -1,5 +1,5 @@
 /*
- * TimeLimit Copyright <C> 2019 - 2023 Jonas Lochmann
+ * TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -59,7 +59,7 @@ object ManageDevicePermissions {
                             launchSystemSettings = if (isCurrentDevice) ({
                                 if (dialog == SystemPermission.DeviceAdmin && deviceStatus.protectionLevel == ProtectionLevel.DeviceOwner) {
                                     updateState {
-                                        State.ManageDevice.DeviceOwner(it.copy(currentDialog = null))
+                                        it.copy(currentDialog = null, transitionToDeviceOnwer = true)
                                     }
                                 } else {
                                     activityCommand.trySend(ActivityCommand.LaunchSystemSettings(dialog))
@@ -70,7 +70,13 @@ object ManageDevicePermissions {
                             close = { updateState { it.copy(currentDialog = null) } }
                         )
                     },
-                    showDetails = { permission -> updateState { it.copy(currentDialog = permission) } }
+                    showDetails = { permission -> updateState { it.copy(currentDialog = permission) } },
+                    postRenderHook =
+                        if (state.transitionToDeviceOnwer) ({
+                            updateState {
+                                State.ManageDevice.DeviceOwner(it.copy(transitionToDeviceOnwer = false))
+                            }
+                        }) else null
                 ),
                 parentBackStack
             )

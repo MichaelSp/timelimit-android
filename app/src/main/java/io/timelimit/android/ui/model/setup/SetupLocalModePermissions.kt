@@ -1,5 +1,5 @@
 /*
- * TimeLimit Copyright <C> 2019 - 2024 Jonas Lochmann
+ * TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -82,7 +82,8 @@ object SetupLocalModePermissions {
                     },
                     showDetails = { permission -> updateState { it.copy(
                         currentDialog = State.Setup.DevicePermissions.SystemPermissionDialog(permission)
-                    ) } }
+                    ) } },
+                    postRenderHook = null
                 ),
                 requestKeyMode = { updateState { it.copy(currentDialog = State.Setup.DevicePermissions.ParentKeyDialog) } },
                 next = { updateState { State.Setup.LocalMode(it) } },

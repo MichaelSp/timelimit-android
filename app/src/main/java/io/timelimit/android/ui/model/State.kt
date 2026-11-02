@@ -285,7 +285,11 @@ sealed class State (val previous: State?): Serializable {
                 }
             }
         }
-        data class Permissions(val previousMain: Main, val currentDialog: SystemPermission? = null): Sub(previousMain, Fragment::class.java, containerId = R.id.fragment_manage_device_permissions) {
+        data class Permissions(
+            val previousMain: Main,
+            val currentDialog: SystemPermission? = null,
+            val transitionToDeviceOnwer: Boolean = false
+        ): Sub(previousMain, Fragment::class.java, containerId = R.id.fragment_manage_device_permissions) {
             override fun matches(other: State): Boolean =
                 if (other is Permissions) this.previousMain.matches(other.previousMain)
                 else false
