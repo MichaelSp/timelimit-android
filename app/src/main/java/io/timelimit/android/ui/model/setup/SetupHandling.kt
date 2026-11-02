@@ -19,8 +19,8 @@ import io.timelimit.android.logic.AppLogic
 import io.timelimit.android.ui.model.ActivityCommand
 import io.timelimit.android.ui.model.Screen
 import io.timelimit.android.ui.model.State
-import io.timelimit.android.ui.model.flow.Case
-import io.timelimit.android.ui.model.flow.splitConflated
+import io.timelimit.android.flow.Case
+import io.timelimit.android.flow.splitConflated
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow

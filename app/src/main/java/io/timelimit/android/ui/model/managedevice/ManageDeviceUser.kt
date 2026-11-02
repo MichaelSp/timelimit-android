@@ -28,8 +28,8 @@ import io.timelimit.android.sync.actions.SetDeviceUserAction
 import io.timelimit.android.sync.actions.SignOutAtDeviceAction
 import io.timelimit.android.sync.actions.apply.ApplyActionUtil
 import io.timelimit.android.ui.model.*
-import io.timelimit.android.ui.model.flow.Case
-import io.timelimit.android.ui.model.flow.splitConflated
+import io.timelimit.android.flow.Case
+import io.timelimit.android.flow.splitConflated
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.flow.*

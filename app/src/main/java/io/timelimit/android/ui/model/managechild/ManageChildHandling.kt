@@ -32,8 +32,8 @@ import io.timelimit.android.ui.model.Screen
 import io.timelimit.android.ui.model.State
 import io.timelimit.android.ui.model.Title
 import io.timelimit.android.ui.model.UpdateStateCommand
-import io.timelimit.android.ui.model.flow.Case
-import io.timelimit.android.ui.model.flow.splitConflated
+import io.timelimit.android.flow.Case
+import io.timelimit.android.flow.splitConflated
 import io.timelimit.android.ui.model.intro.IntroHandling
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi

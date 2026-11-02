@@ -21,8 +21,8 @@ import androidx.lifecycle.viewModelScope
 import io.timelimit.android.async.HighPriorityDispatcher
 import io.timelimit.android.logic.DefaultAppLogic
 import io.timelimit.android.ui.model.account.AccountDeletion
-import io.timelimit.android.ui.model.flow.Case
-import io.timelimit.android.ui.model.flow.splitConflated
+import io.timelimit.android.flow.Case
+import io.timelimit.android.flow.splitConflated
 import io.timelimit.android.ui.model.launch.LaunchHandling
 import io.timelimit.android.ui.model.main.AboutHandling
 import io.timelimit.android.ui.model.main.OverviewHandling

@@ -37,8 +37,8 @@ import io.timelimit.android.ui.diagnose.exception.ExceptionUtil
 import io.timelimit.android.ui.model.ActivityCommand
 import io.timelimit.android.ui.model.Screen
 import io.timelimit.android.ui.model.State
-import io.timelimit.android.ui.model.flow.Case
-import io.timelimit.android.ui.model.flow.splitConflated
+import io.timelimit.android.flow.Case
+import io.timelimit.android.flow.splitConflated
 import io.timelimit.android.ui.model.mailauthentication.MailAuthentication
 import io.timelimit.android.ui.setup.SetupUnprovisionedCheck
 import io.timelimit.android.ui.view.NotifyPermissionCard

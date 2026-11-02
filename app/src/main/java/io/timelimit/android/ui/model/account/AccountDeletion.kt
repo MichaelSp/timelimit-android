@@ -28,8 +28,8 @@ import io.timelimit.android.ui.diagnose.exception.ErrorDialog
 import io.timelimit.android.ui.diagnose.exception.ExceptionUtil
 import io.timelimit.android.ui.model.Screen
 import io.timelimit.android.ui.model.State
-import io.timelimit.android.ui.model.flow.Case
-import io.timelimit.android.ui.model.flow.splitConflated
+import io.timelimit.android.flow.Case
+import io.timelimit.android.flow.splitConflated
 import io.timelimit.android.ui.model.mailauthentication.MailAuthentication
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
