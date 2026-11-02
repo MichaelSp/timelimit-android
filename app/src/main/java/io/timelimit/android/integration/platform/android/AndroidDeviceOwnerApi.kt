@@ -140,4 +140,16 @@ class AndroidDeviceOwnerApi(
             return false
         }
     }
+
+    override fun getAlwaysOnVpnPackage(): String? = devicePolicyManager.getAlwaysOnVpnPackage(componentName)
+
+    override fun setAlwaysOnVpnPackage(packageName: String?): Boolean = try {
+        devicePolicyManager.setAlwaysOnVpnPackage(componentName, packageName, false)
+
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
+    } catch (_: UnsupportedOperationException) {
+        false
+    }
 }

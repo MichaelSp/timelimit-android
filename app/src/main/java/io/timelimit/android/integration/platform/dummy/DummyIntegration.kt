@@ -1,5 +1,5 @@
 /*
- * TimeLimit Copyright <C> 2019 - 2024 Jonas Lochmann
+ * TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -209,5 +209,9 @@ class DummyIntegration(
         override fun transferOwnership(packageName: String, dryRun: Boolean) = throw IllegalStateException("unsupported operation")
 
         override fun grantLocationAccess(): Boolean = false
+
+        override fun getAlwaysOnVpnPackage(): String? = null
+
+        override fun setAlwaysOnVpnPackage(packageName: String?): Boolean = false
     }
 }
