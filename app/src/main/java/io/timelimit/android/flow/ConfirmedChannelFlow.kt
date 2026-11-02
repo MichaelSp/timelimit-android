@@ -23,12 +23,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlin.coroutines.CoroutineContext
 
 fun <T> confirmedChannelFlow(block: suspend ConfirmedChannelFlowProducer<T>.() -> Unit) = flow {
+    val parentCoroutineContext = currentCoroutineContext()
     val job = Job()
+
     val channel = Channel<Pair<T, CompletableDeferred<Unit>>>(
         1,
         onUndeliveredElement = { it.second.completeExceptionally(CancellationException()) }
@@ -42,7 +45,7 @@ fun <T> confirmedChannelFlow(block: suspend ConfirmedChannelFlowProducer<T>.() -
         }
 
         override val coroutineContext: CoroutineContext
-            get() = job
+            get() = parentCoroutineContext + job
     }
 
     producer.launch (start = CoroutineStart.ATOMIC) {
