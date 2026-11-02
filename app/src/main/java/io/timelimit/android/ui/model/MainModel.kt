@@ -17,11 +17,8 @@ package io.timelimit.android.ui.model
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.asFlow
 import androidx.lifecycle.viewModelScope
-import io.timelimit.android.data.model.UserType
 import io.timelimit.android.logic.DefaultAppLogic
-import io.timelimit.android.ui.main.ActivityViewModel
 import io.timelimit.android.ui.model.account.AccountDeletion
 import io.timelimit.android.ui.model.flow.Case
 import io.timelimit.android.ui.model.flow.splitConflated
@@ -31,8 +28,6 @@ import io.timelimit.android.ui.model.main.OverviewHandling
 import io.timelimit.android.ui.model.managechild.ManageChildHandling
 import io.timelimit.android.ui.model.managedevice.ManageDeviceHandling
 import io.timelimit.android.ui.model.setup.SetupHandling
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.flow.*
 
 class MainModel(application: Application): AndroidViewModel(application) {
