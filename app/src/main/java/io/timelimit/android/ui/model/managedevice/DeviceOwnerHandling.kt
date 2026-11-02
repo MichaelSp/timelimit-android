@@ -1,5 +1,5 @@
 /*
- * TimeLimit Copyright <C> 2019 - 2024 Jonas Lochmann
+ * TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -70,8 +70,16 @@ object DeviceOwnerHandling {
     }
 
     sealed class OrganizationName: Serializable {
-        object Original: OrganizationName()
-        object Error: OrganizationName()
+        object Original: OrganizationName() {
+            @Suppress("UNUSED_VARIABLE")
+            private fun readResolve(): Any = Original
+        }
+
+        object Error: OrganizationName() {
+            @Suppress("UNUSED_VARIABLE")
+            private fun readResolve(): Any = Error
+        }
+
         class Modified(val value: String): OrganizationName()
     }
 
