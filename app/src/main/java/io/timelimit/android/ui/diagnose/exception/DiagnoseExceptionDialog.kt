@@ -22,12 +22,10 @@ import androidx.compose.material.Text
 import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.AlignmentLine
-import androidx.compose.ui.layout.FirstBaseline
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.timelimit.android.R
+import io.timelimit.android.ui.util.DropFirstBaselineLayout
 import io.timelimit.android.util.Clipboard
 
 @Composable
@@ -45,25 +43,9 @@ fun DiagnoseExceptionDialog(message: String, close: () -> Unit) {
     AlertDialog(
         onDismissRequest = close,
         text = {
-            Layout(
-                content = {
-                    Text(message, Modifier.verticalScroll(rememberScrollState()))
-                },
-                measurePolicy = { measurables, constraints ->
-                    val measurable = measurables.single()
-                    val placeable = measurable.measure(constraints)
-
-                    layout(
-                        width = placeable.width,
-                        height = placeable.height,
-                        alignmentLines = mapOf(
-                            FirstBaseline to AlignmentLine.Unspecified
-                        )
-                    ) {
-                        placeable.place(0, 0)
-                    }
-                }
-            )
+            DropFirstBaselineLayout {
+                Text(message, Modifier.verticalScroll(rememberScrollState()))
+            }
         },
         confirmButton = {
             TextButton(onClick = close) {
