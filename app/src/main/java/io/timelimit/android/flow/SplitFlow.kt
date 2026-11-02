@@ -16,11 +16,15 @@
 package io.timelimit.android.flow
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 class CaseScope<LocalStateType>(
     val scope: CoroutineScope,
@@ -69,44 +73,65 @@ class Case<T, R>(
     internal fun doesMatch(value: Any?): Boolean = (className == null && value == null) || (className != null && className.isInstance(value))
 }
 
+internal class Context(val case: Any, val key: Any?, val job: Job, val input: Channel<Any?>) {
+    fun close() {
+        job.cancel()
+        input.close()
+    }
+}
+
+@OptIn(ExperimentalAtomicApi::class)
 fun <T, R> Flow<T>.splitConflated(vararg cases: Case<T, R>): Flow<R> {
     val input = this
 
-    return channelFlow<R> {
-        val inputChannel = Channel<T>()
+    // for the result, it is confirmed
+    // for the input, it is not, because conflating would not work otherwise
+    return confirmedChannelFlow {
+        var currentJob: Context? = null
 
-        launch { input.collect { inputChannel.send(it) }; inputChannel.close() }
+        try {
+            input.collect { value ->
+                val case = cases.first { it.doesMatch(value) }
+                val key = case.key(value)
 
-        var value = inputChannel.receive()
+                val j = currentJob
 
-        while (true) {
-            val case = cases.first { it.doesMatch(value) }
-            val key = case.key(value)
-            val relayChannel = Channel<T>(Channel.CONFLATED)
-            val job = launch {
-                val scope = CaseScope<T>(this, case.className as Class<T>?)
-                val inputFlow = flow { relayChannel.consumeEach { emit(it) } }
+                if (j?.case === case && j.key == key) {
+                    j.input.send(value)
+                } else {
+                    currentJob?.close()
 
-                case.producer(scope, inputFlow, key).collect { send(it) }
-            }
+                    val input = Channel<Any?>(Channel.CONFLATED)
 
-            try {
-                relayChannel.send(value)
+                    currentJob = Context(
+                        case,
+                        key,
+                        launch (start = CoroutineStart.UNDISPATCHED) {
+                            val scope = CaseScope(this, case.className as Class<T>?)
+                            val observed = AtomicBoolean(false)
 
-                while (true) {
-                    value = inputChannel.receive()
+                            case.producer(
+                                scope,
+                                flow {
+                                    if (!observed.compareAndSet(expectedValue = false, newValue = true)) {
+                                        throw IllegalStateException("can not observe split conflated flow multiple times")
+                                    }
 
-                    val newCase = cases.first { it.doesMatch(value) }
+                                    emit(value)
 
-                    if (case !== newCase) break
-                    if (case.key(value) != key) break
-
-                    relayChannel.send(value)
+                                    input.consumeEach {
+                                        emit(it as T)
+                                    }
+                                },
+                                key
+                            ).collect { deliver(it) }
+                        },
+                        input
+                    )
                 }
-            } finally {
-                relayChannel.cancel()
-                job.cancel()
             }
+        } finally {
+            currentJob?.close()
         }
     }
 }
