@@ -1,5 +1,5 @@
 /*
- * TimeLimit Copyright <C> 2019 - 2023 Jonas Lochmann
+ * TimeLimit Copyright <C> 2019 - 2026 Jonas Lochmann
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -27,6 +27,7 @@ import androidx.compose.material.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -180,31 +181,43 @@ fun AddAppDialog(
     AlertDialog(
         onDismissRequest = actions.dismissAppListDialog,
         buttons = {
-            TextButton(onClick = actions.dismissAppListDialog) {
-                Text(stringResource(R.string.generic_cancel))
+            Row(Modifier.padding(horizontal = 16.dp)) {
+                TextButton(onClick = actions.dismissAppListDialog) {
+                    Text(stringResource(R.string.generic_cancel))
+                }
             }
         },
-        title = { Text(stringResource(R.string.diagnose_dom_delegate_add_app)) },
         text = {
-            LazyColumn {
-                item {
-                    TextField(
-                        value = screen.filter,
-                        onValueChange = actions.updateDialogSearch,
-                        modifier = Modifier.fillMaxWidth()
+            Column {
+                // title replication because the original one has issues with the lazy column
+                CompositionLocalProvider(LocalContentAlpha provides ContentAlpha.high) {
+                    Text(
+                        stringResource(R.string.diagnose_dom_delegate_add_app),
+                        style = MaterialTheme.typography.subtitle1,
+                        modifier = Modifier.padding(bottom = 8.dp)
                     )
                 }
 
-                items(screen.apps, key = { it.packageName }) { app ->
-                    Text(
-                        app.title,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = {
-                                actions.addApp(app.packageName)
-                            })
-                            .padding(8.dp)
-                    )
+                LazyColumn(Modifier.fillMaxSize()) {
+                    item {
+                        TextField(
+                            value = screen.filter,
+                            onValueChange = actions.updateDialogSearch,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    items(screen.apps, key = { it.packageName }) { app ->
+                        Text(
+                            app.title,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(onClick = {
+                                    actions.addApp(app.packageName)
+                                })
+                                .padding(8.dp)
+                        )
+                    }
                 }
             }
         }
