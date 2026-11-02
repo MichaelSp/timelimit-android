@@ -18,6 +18,7 @@ package io.timelimit.android.ui.model
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.timelimit.android.async.HighPriorityDispatcher
 import io.timelimit.android.logic.DefaultAppLogic
 import io.timelimit.android.ui.model.account.AccountDeletion
 import io.timelimit.android.ui.model.flow.Case
@@ -28,13 +29,19 @@ import io.timelimit.android.ui.model.main.OverviewHandling
 import io.timelimit.android.ui.model.managechild.ManageChildHandling
 import io.timelimit.android.ui.model.managedevice.ManageDeviceHandling
 import io.timelimit.android.ui.model.setup.SetupHandling
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.newCoroutineContext
 
 class MainModel(application: Application): AndroidViewModel(application) {
     val logic = DefaultAppLogic.with(application)
     val api = ApiModel(application)
     val state = MutableStateFlow(State.LaunchState as State)
     var fragmentIds = mutableSetOf<Int>()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val scope = CoroutineScope(viewModelScope.newCoroutineContext(HighPriorityDispatcher))
 
     val screen: Flow<Screen> = state.splitConflated(
         Case.simple<_, _, State.LaunchState> { LaunchHandling.processLaunchState(state, logic) },
@@ -51,7 +58,7 @@ class MainModel(application: Application): AndroidViewModel(application) {
                 emit(Screen.FragmentScreen(it as State, it.toolbarIcons, it.toolbarOptions, it))
             }
         }
-    ).shareIn(viewModelScope, SharingStarted.WhileSubscribed(1000), 1)
+    ).shareIn(scope, SharingStarted.WhileSubscribed(1000), 1)
 
     fun execute(command: UpdateStateCommand) {
         command.applyTo(state)
