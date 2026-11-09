@@ -26,6 +26,7 @@ import io.timelimit.android.flow.splitConflated
 import io.timelimit.android.logic.AppLogic
 import io.timelimit.android.ui.diagnose.DiagnoseClockScreenContent
 import io.timelimit.android.ui.diagnose.DiagnoseConnectionScreenContent
+import io.timelimit.android.ui.diagnose.DiagnoseExitReasonScreenContent
 import io.timelimit.android.ui.diagnose.DiagnoseExperimentalFlagScreenContent
 import io.timelimit.android.ui.diagnose.exception.ErrorDialog
 import io.timelimit.android.ui.diagnose.exception.ExceptionUtil
@@ -62,6 +63,7 @@ object AboutHandling {
         Case.simple { state -> handleDiagnoseClock(logic, state, updateMethod(updateState)) },
         Case.simple { state -> handleDiagnoseConnection(logic, state, updateMethod(updateState), scope) },
         Case.simple { state -> handleDiagnoseExperimentalFlags(logic, state, updateMethod(updateState), scope, auth) },
+        Case.simple { state -> handleDiagnoseExitReasons(logic, state, updateMethod(updateState)) },
         Case.simple { state -> handleLegacy(state, updateState, fragmentIds) },
     )
 
@@ -367,6 +369,22 @@ object AboutHandling {
                 snackbarHostState = snackbarHostState
             )
         })
+    }
+
+    private fun handleDiagnoseExitReasons(
+        logic: AppLogic,
+        stateLive: Flow<State.About.DiagnoseScreen.ExitReasons>,
+        updateState: ((State.About.DiagnoseScreen.ExitReasons) -> State) -> Unit,
+    ): Flow<Screen> {
+        val backStack = buildDiagnoseScreenBackStack(updateState)
+
+        val content = DiagnoseExitReasonScreenContent(
+            logic.platformIntegration.getExitLog(0)
+        )
+
+        return stateLive.map { state ->
+            Screen.DiagnoseExitReasonScreen(state, content, backStack)
+        }
     }
 
     private fun buildDiagnoseScreenBackStack(updateState: ((State.About.DiagnoseScreen.Sub) -> State) -> Unit) = listOf(

@@ -25,7 +25,6 @@ import io.timelimit.android.sync.network.StatusOfMailAddress
 import io.timelimit.android.sync.network.StatusOfMailAddressResponse
 import io.timelimit.android.ui.contacts.ContactsFragment
 import io.timelimit.android.ui.diagnose.*
-import io.timelimit.android.ui.diagnose.exitreason.DiagnoseExitReasonFragment
 import io.timelimit.android.ui.fragment.*
 import io.timelimit.android.ui.manage.category.ManageCategoryFragment
 import io.timelimit.android.ui.manage.category.ManageCategoryFragmentArgs
@@ -141,7 +140,7 @@ sealed class State (val previous: State?): Serializable {
 
                 fun copy(dialog: HomescreenDelayDialog?) = ExperimentalFlags(previousMain, dialog)
             }
-            class ExitReasons(previous: Main): Sub(previous, DiagnoseExitReasonFragment::class.java, R.id.fragment_diagnose_exit_reason)
+            class ExitReasons(previous: Main): Sub(previous, Fragment::class.java, R.id.fragment_diagnose_exit_reason)
             class Crypto(previous: Main): Sub(previous, DiagnoseCryptoFragment::class.java, R.id.fragment_diagnose_crypto)
             class ForegroundApp(previous: Main): Sub(previous, DiagnoseForegroundAppFragment::class.java, R.id.fragment_diagnose_foreground_app)
             class Sync(previous: Main): Sub(previous, DiagnoseSyncFragment::class.java, R.id.fragment_diagnose_sync)
