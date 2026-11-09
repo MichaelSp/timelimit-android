@@ -318,11 +318,6 @@ sealed class UpdateStateCommand {
                 if (state is State.About.DiagnoseScreen.Main) State.About.DiagnoseScreen.ExitReasons(state)
                 else null
         }
-        object ForegroundApp: UpdateStateCommand() {
-            override fun transform(state: State): State? =
-                if (state is State.About.DiagnoseScreen.Main) State.About.DiagnoseScreen.ForegroundApp(state)
-                else null
-        }
         object Sync: UpdateStateCommand() {
             override fun transform(state: State): State? =
                 if (state is State.About.DiagnoseScreen.Main) State.About.DiagnoseScreen.Sync(state)

@@ -61,10 +61,6 @@ class DiagnoseMainFragment : Fragment(), FragmentWithCustomTitle {
             requireActivity().execute(UpdateStateCommand.Diagnose.Battery)
         }
 
-        binding.diagnoseFgaButton.setOnClickListener {
-            requireActivity().execute(UpdateStateCommand.Diagnose.ForegroundApp)
-        }
-
         binding.diagnoseExfButton.setOnClickListener {
             requireActivity().execute(UpdateStateCommand.Diagnose.ExperimentalFlags)
         }
