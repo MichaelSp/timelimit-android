@@ -23,6 +23,7 @@ import io.timelimit.android.R
 import io.timelimit.android.integration.platform.BatteryStatus
 import io.timelimit.android.ui.diagnose.DiagnoseClockScreenContent
 import io.timelimit.android.ui.diagnose.DiagnoseConnectionScreenContent
+import io.timelimit.android.ui.diagnose.DiagnoseExperimentalFlagScreenContent
 import io.timelimit.android.ui.diagnose.exception.ErrorDialog
 import io.timelimit.android.ui.manage.device.manage.permission.PermissionScreenContent
 import io.timelimit.android.ui.model.account.AccountDeletion
@@ -340,6 +341,15 @@ sealed class Screen(
         override val snackbarHostState: SnackbarHostState
     ): Screen(state), ScreenWithTitle, ScreenWithBackStack, ScreenWithSnackbar {
         override val title = Title.StringResource(R.string.diagnose_connection_title)
+    }
+
+    class DiagnoseExperimentalFlagsScreen(
+        state: State.About.DiagnoseScreen.ExperimentalFlags,
+        val content: DiagnoseExperimentalFlagScreenContent,
+        override val backStack: List<BackStackItem>,
+        override val snackbarHostState: SnackbarHostState
+    ): Screen(state), ScreenWithTitle, ScreenWithBackStack, ScreenWithSnackbar, ScreenWithAuthenticationFab {
+        override val title = Title.StringResource(R.string.diagnose_exf_title)
     }
 }
 

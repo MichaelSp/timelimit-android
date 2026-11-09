@@ -565,6 +565,7 @@
     <string name="diagnose_exf_srn">Toasts zur Synchronisation anzeigen</string>
     <string name="diagnose_exf_soc">strengere Prüfung der Überlagerungs-Berechtigung aktivieren</string>
     <string name="diagnose_exf_pac">Zeitzählung für Apps aus der internen Freigabeliste erlauben</string>
+    <string name="diagnose_exf_ms">Konfigurieren</string>
 
     <string name="diagnose_bg_task_loop_ex">Hintergrundaufgabenschleifenfehler</string>
 

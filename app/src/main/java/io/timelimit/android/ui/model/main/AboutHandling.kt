@@ -19,19 +19,21 @@ import androidx.compose.material.SnackbarHostState
 import androidx.lifecycle.asFlow
 import androidx.lifecycle.map
 import io.timelimit.android.R
+import io.timelimit.android.async.Threads
+import io.timelimit.android.coroutines.executeAndWait
 import io.timelimit.android.flow.Case
 import io.timelimit.android.flow.splitConflated
 import io.timelimit.android.logic.AppLogic
 import io.timelimit.android.ui.diagnose.DiagnoseClockScreenContent
 import io.timelimit.android.ui.diagnose.DiagnoseConnectionScreenContent
+import io.timelimit.android.ui.diagnose.DiagnoseExperimentalFlagScreenContent
 import io.timelimit.android.ui.diagnose.exception.ErrorDialog
 import io.timelimit.android.ui.diagnose.exception.ExceptionUtil
+import io.timelimit.android.ui.model.AuthenticationModelApi
 import io.timelimit.android.ui.model.BackStackItem
 import io.timelimit.android.ui.model.Screen
 import io.timelimit.android.ui.model.State
 import io.timelimit.android.ui.model.Title
-import io.timelimit.android.ui.model.flow.Case
-import io.timelimit.android.ui.model.flow.splitConflated
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -41,6 +43,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 import java.util.TimeZone
@@ -52,11 +55,13 @@ object AboutHandling {
         logic: AppLogic,
         state: Flow<State.About>,
         updateState: ((State.About) -> State) -> Unit,
+        auth: AuthenticationModelApi,
         fragmentIds: MutableSet<Int>
     ) = state.splitConflated(
         Case.simple { state -> handleDiagnoseBattery(logic, state, updateMethod(updateState)) },
         Case.simple { state -> handleDiagnoseClock(logic, state, updateMethod(updateState)) },
         Case.simple { state -> handleDiagnoseConnection(logic, state, updateMethod(updateState), scope) },
+        Case.simple { state -> handleDiagnoseExperimentalFlags(logic, state, updateMethod(updateState), scope, auth) },
         Case.simple { state -> handleLegacy(state, updateState, fragmentIds) },
     )
 
@@ -240,6 +245,129 @@ object AboutHandling {
             )
         })
    }
+
+    private fun handleDiagnoseExperimentalFlags(
+        logic: AppLogic,
+        stateLive: Flow<State.About.DiagnoseScreen.ExperimentalFlags>,
+        updateState: ((State.About.DiagnoseScreen.ExperimentalFlags) -> State) -> Unit,
+        scope: CoroutineScope,
+        auth: AuthenticationModelApi
+    ): Flow<Screen.DiagnoseExperimentalFlagsScreen> = flow {
+        val backStack = buildDiagnoseScreenBackStack(updateState)
+        val snackbarHostState = SnackbarHostState()
+
+        val flagsLive = logic.database.config().experimentalFlagsFlow
+
+        fun launch(callback: suspend () -> Unit) {
+            scope.launch {
+                try {
+                    callback()
+                } catch (_: Exception) {
+                    snackbarHostState.showSnackbar(logic.context.getString(R.string.error_general))
+                }
+            }
+        }
+
+        val itemsLive = flagsLive.map { flags ->
+            DiagnoseExperimentalFlagItem.items.map { item ->
+                val isFlagSet = (flags and item.enableFlags) == item.enableFlags
+                val isEnabled = item.enable(flags)
+
+                suspend fun update(checked: Boolean) {
+                    Threads.database.executeAndWait {
+                        logic.database.runInTransaction {
+                            if (checked) {
+                                logic.database.config().setExperimentalFlag(item.enableFlags, true)
+
+                                item.postEnableHook?.invoke(logic.database)
+                            } else {
+                                logic.database.config().setExperimentalFlag(item.disableFlags, false)
+                            }
+                        }
+                    }
+                }
+
+                val check: ((Boolean) -> Unit)? = if (isEnabled) ({ checked ->
+                    if (checked != isFlagSet) launch {
+                        auth.doParentAuthentication()?.let { update(checked) }
+                    }
+                }) else null
+
+                val settings = when (item.config) {
+                    false -> null
+                    true -> ({
+                        launch {
+                            if (auth.doParentAuthentication() == null) return@launch
+
+                            val delay = Threads.database.executeAndWait {
+                                logic.database.config().getHomescreenDelaySync()
+                            }
+
+                            updateState {
+                                if (it.dialog == null) {
+                                    it.copy(
+                                        dialog = State.About.DiagnoseScreen.ExperimentalFlags.HomescreenDelayDialog(value = delay)
+                                    )
+                                } else it
+                            }
+                        }
+                    })
+                }
+
+                DiagnoseExperimentalFlagScreenContent.Item(
+                    label = item.label,
+                    checked = isFlagSet,
+                    check = check,
+                    settings = settings
+                )
+            }
+        }
+
+        emitAll(stateLive.combine(itemsLive) { state, items ->
+            val dialog = state.dialog?.let { dialog ->
+                DiagnoseExperimentalFlagScreenContent.SliderDialog(
+                    title = R.string.homescreen_delay_config_dialog_title,
+                    description = R.string.homescreen_delay_config_dialog_text,
+                    value = dialog.value,
+                    min = 3,
+                    max = 300,
+                    modify = { newValue ->
+                        updateState { oldState ->
+                            oldState.copy(dialog = oldState.dialog?.copy(value = newValue))
+                        }
+                    },
+                    cancel = {
+                        updateState { oldState -> oldState.copy(dialog = null) }
+                    },
+                    save = {
+                        updateState { oldState -> oldState.copy(dialog = null) }
+
+                        launch {
+                            if (auth.doParentAuthentication() == null) {
+                                // will cause a snackbar
+
+                                throw RuntimeException("missing authentication")
+                            }
+
+                            Threads.database.execute {
+                                logic.database.config().setHomescreenDelaySync(state.dialog.value)
+                            }
+                        }
+                    }
+                )
+            }
+
+            Screen.DiagnoseExperimentalFlagsScreen(
+                state = state,
+                content = DiagnoseExperimentalFlagScreenContent(
+                    items = items,
+                    dialog = dialog
+                ),
+                backStack = backStack,
+                snackbarHostState = snackbarHostState
+            )
+        })
+    }
 
     private fun buildDiagnoseScreenBackStack(updateState: ((State.About.DiagnoseScreen.Sub) -> State) -> Unit) = listOf(
         BackStackItem(

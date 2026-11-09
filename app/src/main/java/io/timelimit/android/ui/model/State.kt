@@ -133,7 +133,14 @@ sealed class State (val previous: State?): Serializable {
             class Connection(previous: Main, val exceptionDialogContent: String? = null): Sub(previous, Fragment::class.java, R.id.fragment_diagnose_connection) {
                 fun copy(exceptionDialogContent: String?) = Connection(previous as Main, exceptionDialogContent)
             }
-            class ExperimentalFlags(previous: Main): Sub(previous, DiagnoseExperimentalFlagFragment::class.java, R.id.fragment_diagnose_experimental_flag)
+            class ExperimentalFlags(
+                previous: Main,
+                val dialog: HomescreenDelayDialog? = null
+            ): Sub(previous, Fragment::class.java, R.id.fragment_diagnose_experimental_flag) {
+                data class HomescreenDelayDialog(val value: Int): Serializable
+
+                fun copy(dialog: HomescreenDelayDialog?) = ExperimentalFlags(previousMain, dialog)
+            }
             class ExitReasons(previous: Main): Sub(previous, DiagnoseExitReasonFragment::class.java, R.id.fragment_diagnose_exit_reason)
             class Crypto(previous: Main): Sub(previous, DiagnoseCryptoFragment::class.java, R.id.fragment_diagnose_crypto)
             class ForegroundApp(previous: Main): Sub(previous, DiagnoseForegroundAppFragment::class.java, R.id.fragment_diagnose_foreground_app)
