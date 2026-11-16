@@ -94,7 +94,7 @@ fun DiagnoseCryptoScreen(
                         ).append('\n')
                     }.toString()
 
-                    Card {
+                    Card (Modifier.fillMaxWidth()) {
                         Text(
                             text,
                             Modifier.padding(8.dp)

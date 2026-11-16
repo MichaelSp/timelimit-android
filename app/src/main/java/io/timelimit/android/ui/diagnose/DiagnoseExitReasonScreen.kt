@@ -72,7 +72,7 @@ fun DiagnoseExitReasonScreen(
             modifier = modifier
         ) {
             items(content.items) { item ->
-                Card {
+                Card (Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
