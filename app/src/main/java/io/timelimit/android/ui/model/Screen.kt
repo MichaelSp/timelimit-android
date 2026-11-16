@@ -27,6 +27,7 @@ import io.timelimit.android.ui.diagnose.DiagnoseClockScreenContent
 import io.timelimit.android.ui.diagnose.DiagnoseConnectionScreenContent
 import io.timelimit.android.ui.diagnose.DiagnoseExitReasonScreenContent
 import io.timelimit.android.ui.diagnose.DiagnoseExperimentalFlagScreenContent
+import io.timelimit.android.ui.diagnose.DiagnoseSyncScreenContent
 import io.timelimit.android.ui.diagnose.exception.ErrorDialog
 import io.timelimit.android.ui.manage.device.manage.permission.PermissionScreenContent
 import io.timelimit.android.ui.model.account.AccountDeletion
@@ -380,6 +381,33 @@ sealed class Screen(
         )
     ), ScreenWithTitle, ScreenWithBackStack, ScreenWithSnackbar {
         override val title = Title.StringResource(R.string.diagnose_cry_title)
+    }
+
+    class DiagnoseSyncScreen(
+        state: State.About.DiagnoseScreen.Sync,
+        val content: DiagnoseSyncScreenContent,
+        override val backStack: List<BackStackItem>,
+        override val snackbarHostState: SnackbarHostState
+    ): Screen(
+        state = state,
+        toolbarOptions = listOfNotNull(
+            Menu.Dropdown(
+                labelResource = R.string.diagnose_sync_btn_request_sync,
+                handler = content.requestSync
+            ),
+            Menu.Dropdown(
+                labelResource = R.string.diagnose_sync_btn_clear_cache,
+                handler = content.clearCache
+            ),
+            content.showException?.let {
+                Menu.Dropdown(
+                    labelResource = R.string.diagnose_sync_btn_show_exception,
+                    handler = it
+                )
+            },
+        )
+    ), ScreenWithTitle, ScreenWithBackStack, ScreenWithSnackbar {
+        override val title = Title.StringResource(R.string.diagnose_sync_title)
     }
 }
 

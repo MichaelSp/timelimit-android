@@ -142,7 +142,10 @@ sealed class State (val previous: State?): Serializable {
             }
             class ExitReasons(previous: Main): Sub(previous, Fragment::class.java, R.id.fragment_diagnose_exit_reason)
             class Crypto(previous: Main): Sub(previous, Fragment::class.java, R.id.fragment_diagnose_crypto)
-            class Sync(previous: Main): Sub(previous, DiagnoseSyncFragment::class.java, R.id.fragment_diagnose_sync)
+            data class Sync(
+                val previousMain2: Main,
+                val exceptionDialog: String? = null
+            ): Sub(previousMain2, Fragment::class.java, R.id.fragment_diagnose_sync)
         }
     }
     class AddUser(previous: Overview): FragmentStateLegacy(

@@ -27,10 +27,13 @@ import io.timelimit.android.coroutines.executeAndWait
 import io.timelimit.android.flow.Case
 import io.timelimit.android.flow.splitConflated
 import io.timelimit.android.logic.AppLogic
+import io.timelimit.android.sync.SyncUtil
+import io.timelimit.android.sync.actions.apply.UploadActionsUtil
 import io.timelimit.android.ui.diagnose.DiagnoseClockScreenContent
 import io.timelimit.android.ui.diagnose.DiagnoseConnectionScreenContent
 import io.timelimit.android.ui.diagnose.DiagnoseExitReasonScreenContent
 import io.timelimit.android.ui.diagnose.DiagnoseExperimentalFlagScreenContent
+import io.timelimit.android.ui.diagnose.DiagnoseSyncScreenContent
 import io.timelimit.android.ui.diagnose.exception.ErrorDialog
 import io.timelimit.android.ui.diagnose.exception.ExceptionUtil
 import io.timelimit.android.ui.model.AuthenticationModelApi
@@ -51,6 +54,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 import java.util.TimeZone
+import kotlin.Boolean
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -68,6 +72,7 @@ object AboutHandling {
         Case.simple { state -> handleDiagnoseExperimentalFlags(logic, state, updateMethod(updateState), scope, auth) },
         Case.simple { state -> handleDiagnoseExitReasons(logic, state, updateMethod(updateState)) },
         Case.simple { state -> handleDiagnoseCrypto(logic, state, updateMethod(updateState), scope) },
+        Case.simple { state -> handleDiagnoseSync(logic, state, updateMethod(updateState), scope) },
         Case.simple { state -> handleLegacy(state, updateState, fragmentIds) },
     )
 
@@ -434,6 +439,88 @@ object AboutHandling {
                         )
                     }
                 },
+                backStack = backStack,
+                snackbarHostState = snackbarHostState
+            )
+        })
+    }
+
+    private fun handleDiagnoseSync(
+        logic: AppLogic,
+        stateLive: Flow<State.About.DiagnoseScreen.Sync>,
+        updateState: ((State.About.DiagnoseScreen.Sync) -> State) -> Unit,
+        scope: CoroutineScope
+    ): Flow<Screen> = flow {
+        val backStack = buildDiagnoseScreenBackStack(updateState)
+        val snackbarHostState = SnackbarHostState()
+
+        fun launch(callback: suspend () -> Unit) {
+            scope.launch {
+                try {
+                    callback()
+                } catch (_: Exception) {
+                    snackbarHostState.showSnackbar(logic.context.getString(R.string.error_general))
+                }
+            }
+        }
+
+        val pager = Pager(
+            config = PagingConfig(pageSize = 4),
+            pagingSourceFactory = logic.database.pendingSyncAction().getAllPendingSyncActionsPaged().asPagingSourceFactory()
+        )
+
+        val pagerFlow = pager.flow.cachedIn(scope)
+
+        val sync = logic.syncUtil
+
+        emitAll(combine(
+            stateLive, sync.isSyncing.asFlow(), sync.lastSyncException
+        ) { state, isSyncing, lastSyncException ->
+            val content = DiagnoseSyncScreenContent(
+                list = pagerFlow,
+                busy = isSyncing,
+                dialog = state.exceptionDialog?.let { message ->
+                    ErrorDialog(message) {
+                        updateState { oldState ->
+                            if (oldState.exceptionDialog == message) oldState.copy(exceptionDialog = null)
+                            else oldState
+                        }
+                    }
+                },
+                clearCache = {
+                    launch {
+                        Threads.database.executeAndWait {
+                            UploadActionsUtil.deleteAllVersionNumbersSync(logic.database, wipeCryptoRequests = true)
+                        }
+
+                        snackbarHostState.showSnackbar(
+                            logic.context.getString(
+                                R.string.diagnose_sync_btn_clear_cache_toast
+                            )
+                        )
+                    }
+                },
+                requestSync = {
+                    launch {
+                        sync.requestSync(SyncUtil.SyncRequest.Priority.ImportantEnqueueForOffline)
+
+                        snackbarHostState.showSnackbar(
+                            logic.context.getString(
+                                R.string.diagnose_sync_btn_request_sync_toast
+                            )
+                        )
+                    }
+                },
+                showException = lastSyncException?.let { ex -> {
+                    updateState { oldState ->
+                        oldState.copy(exceptionDialog = ExceptionUtil.formatInterpreted(logic.context, ex))
+                    }
+                }}
+            )
+
+            Screen.DiagnoseSyncScreen(
+                state = state,
+                content = content,
                 backStack = backStack,
                 snackbarHostState = snackbarHostState
             )
