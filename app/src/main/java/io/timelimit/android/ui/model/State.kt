@@ -24,7 +24,6 @@ import io.timelimit.android.integration.platform.SystemPermission
 import io.timelimit.android.sync.network.StatusOfMailAddress
 import io.timelimit.android.sync.network.StatusOfMailAddressResponse
 import io.timelimit.android.ui.contacts.ContactsFragment
-import io.timelimit.android.ui.diagnose.*
 import io.timelimit.android.ui.fragment.*
 import io.timelimit.android.ui.manage.category.ManageCategoryFragment
 import io.timelimit.android.ui.manage.category.ManageCategoryFragmentArgs
@@ -113,15 +112,16 @@ sealed class State (val previous: State?): Serializable {
         class StayAwesome(override val previousAbout: Main): Sub(previousAbout, StayAwesomeFragment::class.java, R.id.fragment_stay_awesome)
 
         sealed class DiagnoseScreen(
-            previous: State,
-            fragmentClass: Class<out Fragment>,
-            containerId: Int
-        ): Sub(previous, fragmentClass, containerId) {
-            class Main(override val previousAbout: About.Main): DiagnoseScreen(previousAbout, DiagnoseMainFragment::class.java, R.id.fragment_diagnose_main)
+            previous: State
+        ): Sub(previous, Fragment::class.java, R.id.fragment_diagnose_any) {
+            data class Main(
+                override val previousAbout: About.Main,
+                val exceptionDialog: String? = null
+            ): DiagnoseScreen(previousAbout)
 
             sealed class Sub(
                 val previousMain: Main
-            ): DiagnoseScreen(previousMain, Fragment::class.java, R.id.fragment_diagnose_not_main) {
+            ): DiagnoseScreen(previousMain) {
                 override val previousAbout: About.Main get() = previousMain.previousAbout
             }
 

@@ -39,8 +39,7 @@
     <item name="fragment_manage_parent_u2f" type="id" />
     <item name="fragment_setup_device" type="id" />
     <item name="fragment_uninstall" type="id" />
-    <item name="fragment_diagnose_main" type="id" />
-    <item name="fragment_diagnose_not_main" type="id" />
+    <item name="fragment_diagnose_any" type="id" />
     <item name="fragment_setup_terms" type="id" />
     <item name="fragment_setup_help_info" type="id" />
     <item name="fragment_setup_local_mode" type="id" />

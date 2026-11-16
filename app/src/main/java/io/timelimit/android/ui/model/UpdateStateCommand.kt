@@ -287,43 +287,6 @@ sealed class UpdateStateCommand {
                 else null
         }
     }
-    object Diagnose {
-        object Battery: UpdateStateCommand() {
-            override fun transform(state: State): State? =
-                if (state is State.About.DiagnoseScreen.Main) State.About.DiagnoseScreen.Battery(state)
-                else null
-        }
-        object Clock: UpdateStateCommand() {
-            override fun transform(state: State): State? =
-                if (state is State.About.DiagnoseScreen.Main) State.About.DiagnoseScreen.Clock(state)
-                else null
-        }
-        object Connection: UpdateStateCommand() {
-            override fun transform(state: State): State? =
-                if (state is State.About.DiagnoseScreen.Main) State.About.DiagnoseScreen.Connection(state)
-                else null
-        }
-        object Crypto: UpdateStateCommand() {
-            override fun transform(state: State): State? =
-                if (state is State.About.DiagnoseScreen.Main) State.About.DiagnoseScreen.Crypto(state)
-                else null
-        }
-        object ExperimentalFlags: UpdateStateCommand() {
-            override fun transform(state: State): State? =
-                if (state is State.About.DiagnoseScreen.Main) State.About.DiagnoseScreen.ExperimentalFlags(state)
-                else null
-        }
-        object ExitReasons: UpdateStateCommand() {
-            override fun transform(state: State): State? =
-                if (state is State.About.DiagnoseScreen.Main) State.About.DiagnoseScreen.ExitReasons(state)
-                else null
-        }
-        object Sync: UpdateStateCommand() {
-            override fun transform(state: State): State? =
-                if (state is State.About.DiagnoseScreen.Main) State.About.DiagnoseScreen.Sync(state)
-                else null
-        }
-    }
     object Setup {
         object Help: UpdateStateCommand() {
             override fun transform(state: State): State? =

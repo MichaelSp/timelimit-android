@@ -28,6 +28,7 @@ import io.timelimit.android.ui.diagnose.DiagnoseConnectionScreen
 import io.timelimit.android.ui.diagnose.DiagnoseCryptoScreen
 import io.timelimit.android.ui.diagnose.DiagnoseExitReasonScreen
 import io.timelimit.android.ui.diagnose.DiagnoseExperimentalFlagScreen
+import io.timelimit.android.ui.diagnose.DiagnoseMainScreen
 import io.timelimit.android.ui.diagnose.DiagnoseSyncScreen
 import io.timelimit.android.ui.diagnose.deviceowner.DeviceOwnerScreen
 import io.timelimit.android.ui.manage.category.blocked_times.BlockedTimesScreen
@@ -85,5 +86,6 @@ fun ScreenMultiplexer(
         is Screen.DiagnoseExitReasonScreen -> DiagnoseExitReasonScreen(screen.content, paddingValues)
         is Screen.DiagnoseCryptoScreen -> DiagnoseCryptoScreen(screen.content, paddingValues)
         is Screen.DiagnoseSyncScreen -> DiagnoseSyncScreen(screen.content, paddingValues)
+        is Screen.DiagnoseMainScreen -> DiagnoseMainScreen(screen.content, paddingValues)
     }
 }

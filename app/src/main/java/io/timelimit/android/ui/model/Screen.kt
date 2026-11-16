@@ -27,6 +27,7 @@ import io.timelimit.android.ui.diagnose.DiagnoseClockScreenContent
 import io.timelimit.android.ui.diagnose.DiagnoseConnectionScreenContent
 import io.timelimit.android.ui.diagnose.DiagnoseExitReasonScreenContent
 import io.timelimit.android.ui.diagnose.DiagnoseExperimentalFlagScreenContent
+import io.timelimit.android.ui.diagnose.DiagnoseMainScreenContent
 import io.timelimit.android.ui.diagnose.DiagnoseSyncScreenContent
 import io.timelimit.android.ui.diagnose.exception.ErrorDialog
 import io.timelimit.android.ui.manage.device.manage.permission.PermissionScreenContent
@@ -322,6 +323,14 @@ sealed class Screen(
         override val snackbarHostState: SnackbarHostState,
         val errorDialog: ErrorDialog?
     ): Screen(state), ScreenWithSnackbar
+
+    class DiagnoseMainScreen(
+        state: State.About.DiagnoseScreen.Main,
+        val content: DiagnoseMainScreenContent,
+        override val backStack: List<BackStackItem>
+    ): Screen(state), ScreenWithTitle, ScreenWithBackStack {
+        override val title: Title = Title.StringResource(R.string.about_diagnose_title)
+    }
 
     class DiagnoseBatteryScreen(
         state: State.About.DiagnoseScreen.Battery,

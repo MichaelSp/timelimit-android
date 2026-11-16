@@ -33,6 +33,7 @@ import io.timelimit.android.ui.diagnose.DiagnoseClockScreenContent
 import io.timelimit.android.ui.diagnose.DiagnoseConnectionScreenContent
 import io.timelimit.android.ui.diagnose.DiagnoseExitReasonScreenContent
 import io.timelimit.android.ui.diagnose.DiagnoseExperimentalFlagScreenContent
+import io.timelimit.android.ui.diagnose.DiagnoseMainScreenContent
 import io.timelimit.android.ui.diagnose.DiagnoseSyncScreenContent
 import io.timelimit.android.ui.diagnose.exception.ErrorDialog
 import io.timelimit.android.ui.diagnose.exception.ExceptionUtil
@@ -66,6 +67,7 @@ object AboutHandling {
         auth: AuthenticationModelApi,
         fragmentIds: MutableSet<Int>
     ) = state.splitConflated(
+        Case.simple { state -> handleDiagnoseMain(logic, state, updateMethod(updateState)) },
         Case.simple { state -> handleDiagnoseBattery(logic, state, updateMethod(updateState)) },
         Case.simple { state -> handleDiagnoseClock(logic, state, updateMethod(updateState)) },
         Case.simple { state -> handleDiagnoseConnection(logic, state, updateMethod(updateState), scope) },
@@ -127,6 +129,38 @@ object AboutHandling {
             it, it.toolbarIcons, it.toolbarOptions, it,
             finalBackStack
         ))
+    }
+
+    private fun handleDiagnoseMain(
+        logic: AppLogic,
+        stateLive: Flow<State.About.DiagnoseScreen.Main>,
+        updateState: ((State.About.DiagnoseScreen.Main) -> State) -> Unit
+    ): Flow<Screen> {
+        val backStack = buildAboutScreenBackStack(updateState)
+
+        val exceptionLive = logic.backgroundTaskLogic.lastLoopException.asFlow()
+
+        return stateLive.combine(exceptionLive) { state, exception ->
+            val content = DiagnoseMainScreenContent(
+                systemClock = { updateState { State.About.DiagnoseScreen.Clock(it) } },
+                connectionStatus = { updateState { State.About.DiagnoseScreen.Connection(it) } },
+                synchronisation = { updateState { State.About.DiagnoseScreen.Sync(it) } },
+                cryptography = { updateState { State.About.DiagnoseScreen.Crypto(it) } },
+                battery = { updateState { State.About.DiagnoseScreen.Battery(it) } },
+                experimentalFlags = { updateState { State.About.DiagnoseScreen.ExperimentalFlags(it) } },
+                backgroundTaskException = exception?.let { err -> {
+                    updateState { it.copy(
+                        exceptionDialog = ExceptionUtil.formatInterpreted(logic.context, err)
+                    ) }
+                }},
+                exitReasons = { updateState { State.About.DiagnoseScreen.ExitReasons(it) } },
+                dialog = state.exceptionDialog?.let { message ->
+                    ErrorDialog(message) { updateState { it.copy(exceptionDialog = null) } }
+                }
+            )
+
+            Screen.DiagnoseMainScreen(state, content, backStack)
+        }
     }
 
     private fun handleDiagnoseBattery(
@@ -527,7 +561,7 @@ object AboutHandling {
         })
     }
 
-    private fun buildDiagnoseScreenBackStack(updateState: ((State.About.DiagnoseScreen.Sub) -> State) -> Unit) = listOf(
+    private fun buildAboutScreenBackStack(updateState: ((State.About.DiagnoseScreen) -> State) -> Unit) = listOf(
         BackStackItem(
             Title.StringResource(R.string.main_tab_overview),
             action = {
@@ -540,6 +574,9 @@ object AboutHandling {
                 updateState { it.previousAbout }
             }
         ),
+    )
+
+    private fun buildDiagnoseScreenBackStack(updateState: ((State.About.DiagnoseScreen.Sub) -> State) -> Unit) = buildAboutScreenBackStack(updateState) + listOf(
         BackStackItem(
             Title.StringResource(R.string.about_diagnose_title),
             action = {
