@@ -120,32 +120,30 @@ sealed class State (val previous: State?): Serializable {
             class Main(override val previousAbout: About.Main): DiagnoseScreen(previousAbout, DiagnoseMainFragment::class.java, R.id.fragment_diagnose_main)
 
             sealed class Sub(
-                val previousMain: Main,
-                fragmentClass: Class<out Fragment>,
-                containerId: Int
-            ): DiagnoseScreen(previousMain, fragmentClass, containerId) {
+                val previousMain: Main
+            ): DiagnoseScreen(previousMain, Fragment::class.java, R.id.fragment_diagnose_not_main) {
                 override val previousAbout: About.Main get() = previousMain.previousAbout
             }
 
-            class Battery(previous: Main): Sub(previous, Fragment::class.java, R.id.fragment_diagnose_battery)
-            class Clock(previous: Main): Sub(previous, Fragment::class.java, R.id.fragment_diagnose_clock)
-            class Connection(previous: Main, val exceptionDialogContent: String? = null): Sub(previous, Fragment::class.java, R.id.fragment_diagnose_connection) {
+            class Battery(previous: Main): Sub(previous)
+            class Clock(previous: Main): Sub(previous)
+            class Connection(previous: Main, val exceptionDialogContent: String? = null): Sub(previous) {
                 fun copy(exceptionDialogContent: String?) = Connection(previous as Main, exceptionDialogContent)
             }
             class ExperimentalFlags(
                 previous: Main,
                 val dialog: HomescreenDelayDialog? = null
-            ): Sub(previous, Fragment::class.java, R.id.fragment_diagnose_experimental_flag) {
+            ): Sub(previous) {
                 data class HomescreenDelayDialog(val value: Int): Serializable
 
                 fun copy(dialog: HomescreenDelayDialog?) = ExperimentalFlags(previousMain, dialog)
             }
-            class ExitReasons(previous: Main): Sub(previous, Fragment::class.java, R.id.fragment_diagnose_exit_reason)
-            class Crypto(previous: Main): Sub(previous, Fragment::class.java, R.id.fragment_diagnose_crypto)
+            class ExitReasons(previous: Main): Sub(previous)
+            class Crypto(previous: Main): Sub(previous)
             data class Sync(
                 val previousMain2: Main,
                 val exceptionDialog: String? = null
-            ): Sub(previousMain2, Fragment::class.java, R.id.fragment_diagnose_sync)
+            ): Sub(previousMain2)
         }
     }
     class AddUser(previous: Overview): FragmentStateLegacy(

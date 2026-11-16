@@ -40,14 +40,7 @@
     <item name="fragment_setup_device" type="id" />
     <item name="fragment_uninstall" type="id" />
     <item name="fragment_diagnose_main" type="id" />
-    <item name="fragment_diagnose_battery" type="id" />
-    <item name="fragment_diagnose_clock" type="id" />
-    <item name="fragment_diagnose_connection" type="id" />
-    <item name="fragment_diagnose_experimental_flag" type="id" />
-    <item name="fragment_diagnose_exit_reason" type="id" />
-    <item name="fragment_diagnose_crypto" type="id" />
-    <item name="fragment_diagnose_foreground_app" type="id" />
-    <item name="fragment_diagnose_sync" type="id" />
+    <item name="fragment_diagnose_not_main" type="id" />
     <item name="fragment_setup_terms" type="id" />
     <item name="fragment_setup_help_info" type="id" />
     <item name="fragment_setup_local_mode" type="id" />
