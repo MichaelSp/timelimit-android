@@ -174,6 +174,8 @@ class SyncUtil (private val logic: AppLogic) {
                     // wait 2.5 seconds before the next sync but permit bursts
                     burstLimitTokenBucket.consume()
                 } catch (ex: Exception) {
+                    syncEvents.emit(SyncEvent.SyncFailed(ex))
+
                     if (BuildConfig.DEBUG) {
                         Log.w(LOG_TAG, "sync failed", ex)
                     }
