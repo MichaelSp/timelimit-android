@@ -141,7 +141,7 @@ sealed class State (val previous: State?): Serializable {
                 fun copy(dialog: HomescreenDelayDialog?) = ExperimentalFlags(previousMain, dialog)
             }
             class ExitReasons(previous: Main): Sub(previous, Fragment::class.java, R.id.fragment_diagnose_exit_reason)
-            class Crypto(previous: Main): Sub(previous, DiagnoseCryptoFragment::class.java, R.id.fragment_diagnose_crypto)
+            class Crypto(previous: Main): Sub(previous, Fragment::class.java, R.id.fragment_diagnose_crypto)
             class Sync(previous: Main): Sub(previous, DiagnoseSyncFragment::class.java, R.id.fragment_diagnose_sync)
         }
     }

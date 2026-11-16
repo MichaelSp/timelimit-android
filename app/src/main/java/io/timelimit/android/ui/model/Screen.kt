@@ -19,7 +19,9 @@ import androidx.compose.material.SnackbarHostState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.outlined.Info
+import androidx.paging.PagingData
 import io.timelimit.android.R
+import io.timelimit.android.data.model.CryptContainerMetadata
 import io.timelimit.android.integration.platform.BatteryStatus
 import io.timelimit.android.ui.diagnose.DiagnoseClockScreenContent
 import io.timelimit.android.ui.diagnose.DiagnoseConnectionScreenContent
@@ -38,6 +40,7 @@ import io.timelimit.android.ui.model.managechild.ManageChildCurrentDevice
 import io.timelimit.android.ui.model.managechild.ManageChildUsageHistory
 import io.timelimit.android.ui.model.managedevice.ManageDeviceUser
 import io.timelimit.android.ui.model.setup.SetupParentHandling
+import kotlinx.coroutines.flow.Flow
 
 sealed class Screen(
     val state: State,
@@ -359,6 +362,24 @@ sealed class Screen(
         override val backStack: List<BackStackItem>,
     ): Screen(state), ScreenWithTitle, ScreenWithBackStack {
         override val title = Title.StringResource(R.string.diagnose_er_title)
+    }
+
+    class DiagnoseCryptoScreen(
+        state: State.About.DiagnoseScreen.Crypto,
+        val content: Flow<PagingData<CryptContainerMetadata>>,
+        clearCache: () -> Unit,
+        override val backStack: List<BackStackItem>,
+        override val snackbarHostState: SnackbarHostState
+    ): Screen(
+        state = state,
+        toolbarOptions = listOf(
+            Menu.Dropdown(
+                labelResource = R.string.diagnose_sync_btn_clear_cache,
+                handler = clearCache
+            )
+        )
+    ), ScreenWithTitle, ScreenWithBackStack, ScreenWithSnackbar {
+        override val title = Title.StringResource(R.string.diagnose_cry_title)
     }
 }
 

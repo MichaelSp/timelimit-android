@@ -25,6 +25,7 @@ import io.timelimit.android.ui.authentication.AuthenticateByMailScreen
 import io.timelimit.android.ui.diagnose.DiagnoseBatteryScreen
 import io.timelimit.android.ui.diagnose.DiagnoseClockScreen
 import io.timelimit.android.ui.diagnose.DiagnoseConnectionScreen
+import io.timelimit.android.ui.diagnose.DiagnoseCryptoScreen
 import io.timelimit.android.ui.diagnose.DiagnoseExitReasonScreen
 import io.timelimit.android.ui.diagnose.DiagnoseExperimentalFlagScreen
 import io.timelimit.android.ui.diagnose.deviceowner.DeviceOwnerScreen
@@ -81,5 +82,6 @@ fun ScreenMultiplexer(
         is Screen.DiagnoseConnectionScreen -> DiagnoseConnectionScreen(screen.content, Modifier.padding(paddingValues))
         is Screen.DiagnoseExperimentalFlagsScreen -> DiagnoseExperimentalFlagScreen(screen.content, paddingValues)
         is Screen.DiagnoseExitReasonScreen -> DiagnoseExitReasonScreen(screen.content, paddingValues)
+        is Screen.DiagnoseCryptoScreen -> DiagnoseCryptoScreen(screen.content, paddingValues)
     }
 }

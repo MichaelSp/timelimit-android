@@ -18,6 +18,9 @@ package io.timelimit.android.ui.model.main
 import androidx.compose.material.SnackbarHostState
 import androidx.lifecycle.asFlow
 import androidx.lifecycle.map
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.cachedIn
 import io.timelimit.android.R
 import io.timelimit.android.async.Threads
 import io.timelimit.android.coroutines.executeAndWait
@@ -64,6 +67,7 @@ object AboutHandling {
         Case.simple { state -> handleDiagnoseConnection(logic, state, updateMethod(updateState), scope) },
         Case.simple { state -> handleDiagnoseExperimentalFlags(logic, state, updateMethod(updateState), scope, auth) },
         Case.simple { state -> handleDiagnoseExitReasons(logic, state, updateMethod(updateState)) },
+        Case.simple { state -> handleDiagnoseCrypto(logic, state, updateMethod(updateState), scope) },
         Case.simple { state -> handleLegacy(state, updateState, fragmentIds) },
     )
 
@@ -385,6 +389,55 @@ object AboutHandling {
         return stateLive.map { state ->
             Screen.DiagnoseExitReasonScreen(state, content, backStack)
         }
+    }
+
+    private fun handleDiagnoseCrypto(
+        logic: AppLogic,
+        stateLive: Flow<State.About.DiagnoseScreen.Crypto>,
+        updateState: ((State.About.DiagnoseScreen.Crypto) -> State) -> Unit,
+        scope: CoroutineScope
+    ): Flow<Screen> = flow {
+        val backStack = buildDiagnoseScreenBackStack(updateState)
+        val snackbarHostState = SnackbarHostState()
+
+        fun launch(callback: suspend () -> Unit) {
+            scope.launch {
+                try {
+                    callback()
+                } catch (_: Exception) {
+                    snackbarHostState.showSnackbar(logic.context.getString(R.string.error_general))
+                }
+            }
+        }
+
+        val pager = Pager(
+            config = PagingConfig(pageSize = 8),
+            pagingSourceFactory = logic.database.cryptContainer().getDiagnoseData().asPagingSourceFactory()
+        )
+
+        val pagerFlow = pager.flow.cachedIn(scope)
+
+        emitAll(stateLive.map { state ->
+            Screen.DiagnoseCryptoScreen(
+                state = state,
+                content = pagerFlow,
+                clearCache = {
+                    launch {
+                        Threads.database.executeAndWait {
+                            logic.database.cryptContainer().resetDamagedContent()
+                        }
+
+                        snackbarHostState.showSnackbar(
+                            logic.context.getString(
+                                R.string.diagnose_sync_btn_clear_cache_toast
+                            )
+                        )
+                    }
+                },
+                backStack = backStack,
+                snackbarHostState = snackbarHostState
+            )
+        })
     }
 
     private fun buildDiagnoseScreenBackStack(updateState: ((State.About.DiagnoseScreen.Sub) -> State) -> Unit) = listOf(
