@@ -108,7 +108,7 @@ fun LazyItemScope.DeviceItem(
             )
         }
 
-        if (item.device.currentAppVersion < BuildConfig.VERSION_CODE) {
+        if (item.device.platformType != "desktop" && item.device.currentAppVersion < BuildConfig.VERSION_CODE) {
             ListCardCommon.TextWithIcon(
                 icon = Icons.Default.Update,
                 label = stringResource(R.string.overview_device_item_older_version),
